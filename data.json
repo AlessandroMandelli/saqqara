@@ -1,0 +1,132 @@
+{
+  "version": "0.1.0",
+  "title": "Saqqara · Atlante dello scavo",
+  "registration": {
+    "pixelFactor": 10.0,
+    "confirmedByOwner": true,
+    "note": "I TIFF sono stati ridotti al 10% delle dimensioni originali. Il passo del pixel è stato moltiplicato per 10 e il centro del primo pixel corretto per conservare i bordi dell’estensione originale. Allineamento basato sui TFW e sul sistema locale forniti, senza ulteriori correzioni manuali."
+  },
+  "surveys": [
+    {
+      "year": "2019",
+      "width": 2342,
+      "height": 2004,
+      "pixelSize": 0.02,
+      "bounds": {
+        "left": 663.5740000000001,
+        "right": 710.4140000000001,
+        "top": 377.554,
+        "bottom": 337.474
+      },
+      "tileSize": 512,
+      "maxLevel": 3,
+      "levels": [
+        {
+          "width": 293,
+          "height": 251
+        },
+        {
+          "width": 586,
+          "height": 501
+        },
+        {
+          "width": 1171,
+          "height": 1002
+        },
+        {
+          "width": 2342,
+          "height": 2004
+        }
+      ],
+      "tilePath": "assets/tiles/2019",
+      "preview": "assets/previews/2019.webp",
+      "originalWorldFile": [
+        0.002,
+        0.0,
+        0.0,
+        -0.002,
+        663.575,
+        377.553
+      ],
+      "correctedWorldFile": [
+        0.02,
+        0,
+        0,
+        -0.02,
+        663.5840000000001,
+        377.544
+      ],
+      "coordinateSystem": "LOCAL_CS[\"Local Coordinates (m)\",LOCAL_DATUM[\"Local Datum\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]]]"
+    },
+    {
+      "year": "2025",
+      "width": 2496,
+      "height": 2449,
+      "pixelSize": 0.01,
+      "bounds": {
+        "left": 668.1165,
+        "right": 693.0765,
+        "top": 362.4955,
+        "bottom": 338.0055
+      },
+      "tileSize": 512,
+      "maxLevel": 3,
+      "levels": [
+        {
+          "width": 312,
+          "height": 307
+        },
+        {
+          "width": 624,
+          "height": 613
+        },
+        {
+          "width": 1248,
+          "height": 1225
+        },
+        {
+          "width": 2496,
+          "height": 2449
+        }
+      ],
+      "tilePath": "assets/tiles/2025",
+      "preview": "assets/previews/2025.webp",
+      "originalWorldFile": [
+        0.001,
+        0.0,
+        0.0,
+        -0.001,
+        668.117,
+        362.495
+      ],
+      "correctedWorldFile": [
+        0.01,
+        0,
+        0,
+        -0.01,
+        668.1215,
+        362.4905
+      ],
+      "coordinateSystem": "LOCAL_CS[\"Local Coordinates (m)\",LOCAL_DATUM[\"Local Datum\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]]]"
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "panehsy",
+      "year": "2025",
+      "name": "Tomba di Panehsy",
+      "x": 680.5965,
+      "y": 350.2505,
+      "placement": "center-of-2025-raster-as-requested",
+      "modelId": "panehsy"
+    }
+  ],
+  "model": {
+    "id": "panehsy",
+    "year": "2025",
+    "path": "assets/models/Panehsy.glb",
+    "bytes": 50633684,
+    "sourceFilename": "Panhesy.glb",
+    "modified": false
+  }
+}

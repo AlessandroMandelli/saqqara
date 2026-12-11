@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#185856">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="description" content="Esplora le ortofoto 2019 e 2025 di Saqqara e il modello fotogrammetrico della tomba di Panehsy.">
+  <title>Saqqara · Atlante dello scavo</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2Z M9 3v16 M15 5v16"/></symbol>
+    <symbol id="i-compare" viewBox="0 0 24 24"><path d="M12 2v20 M9 5H3v14h6 M15 5h6v14h-6"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Z M3 7l9 5 9-5 M12 12v10 M7.5 4.5l9 5"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M8 3H3v5 M16 3h5v5 M3 16v5h5 M21 16v5h-5 M9 9l-6-6 M15 9l6-6 M9 15l-6 6 M15 15l6 6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6 M12 7h.01"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12 M18 6 6 18"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12 m-5-5 5 5 5-5 M4 16v5h16v-5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><path d="M8 3H3v5 M16 3h5v5 M3 16v5h5 M21 16v5h-5"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5 M4 17v-5h5 M19 11a7 7 0 0 0-12-5L4 9 M5 13a7 7 0 0 0 12 5l3-3"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/></symbol>
+  </defs></svg>
+
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Saqqara, Atlante dello scavo"><span class="brand-icon"><svg><use href="#i-map"/></svg></span><span><strong>SAQQARA</strong><small>Atlante dello scavo</small></span></a>
+    <nav class="view-switch" aria-label="Modalità di esplorazione">
+      <button class="active" id="orthoView" aria-pressed="true"><svg><use href="#i-map"/></svg><span>Ortofoto</span></button>
+      <button id="compareView" aria-pressed="false"><svg><use href="#i-compare"/></svg><span>Confronto</span></button>
+    </nav>
+    <div class="top-actions"><button id="installBtn" class="install-btn" hidden>Installa app</button><button id="infoBtn" class="icon-button" aria-label="Informazioni sui dati"><svg><use href="#i-info"/></svg></button></div>
+  </header>
+
+  <main class="workspace" id="workspace">
+    <div class="map-column">
+      <section class="map-stage" id="mapStage" aria-label="Ortofoto interattiva dello scavo">
+        <canvas id="mapCanvas" tabindex="0" aria-label="Mappa: trascina per spostarti; usa la rotella, due dita o i tasti più e meno per lo zoom. Le frecce spostano la vista."></canvas>
+        <div class="map-toolbar"><button id="zoomIn" aria-label="Ingrandisci">+</button><button id="zoomOut" aria-label="Riduci">−</button><span></span><button id="fitView" aria-label="Inquadra ortofoto selezionata"><svg><use href="#i-fit"/></svg></button><button id="fitAll" aria-label="Inquadra entrambi i rilievi" title="Inquadra entrambi i rilievi"><svg><use href="#i-map"/></svg></button></div>
+        <div class="year-pill"><span class="live-dot"></span><span id="mapYear">Rilievo 2025</span></div>
+        <div class="north" title="Asse Y del sistema locale"><span>Y</span><svg viewBox="0 0 20 24" aria-hidden="true"><path d="M10 1 18 23 10 18 2 23Z" fill="currentColor"/></svg></div>
+        <div class="map-loading" id="mapLoading"><span class="spinner"></span>Preparazione delle ortofoto…</div>
+        <div class="compare-label left" id="compareLeft" hidden>2019</div><div class="compare-label right" id="compareRight" hidden>2025</div>
+        <div class="compare-divider" id="compareDivider" hidden><button class="compare-handle" id="compareHandle" role="slider" aria-label="Posizione del confronto tra 2019 e 2025" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span>‹</span><span>›</span></button></div>
+        <button class="map-point" id="modelPoint" hidden aria-label="Panehsy: apri la scheda del modello 3D del 2025"><span class="point-symbol"><svg><use href="#i-cube"/></svg></span><span class="point-label">Panehsy <b>3D</b></span></button>
+        <div class="map-bottom"><div class="scale"><span id="scaleLabel">5 m</span><i id="scaleBar"></i></div><div class="coordinate-readout" id="coordinates">Coordinate locali · m</div></div>
+        <button class="mobile-sheet-button" id="mobileSheetBtn"><svg><use href="#i-info"/></svg>Scheda del rilievo</button>
+      </section>
+      <section class="timeline" aria-label="Selezione dell'anno del rilievo">
+        <div class="timeline-intro"><span class="eyebrow">IL PAESAGGIO NEL TEMPO</span><div><h1>Anno del rilievo</h1><span class="survey-count">2 acquisizioni</span></div></div>
+        <div class="timeline-track"><div class="track-line"></div><button class="year-step" data-year="2019" aria-pressed="false"><span class="year-dot"></span><strong>2019</strong></button><button class="year-step active" data-year="2025" aria-pressed="true"><span class="year-dot"></span><strong>2025</strong></button></div>
+        <div class="year-navigation"><button id="previousYear" class="icon-button" aria-label="Rilievo precedente"><svg class="reverse"><use href="#i-arrow"/></svg></button><button id="nextYear" class="icon-button" aria-label="Rilievo successivo"><svg><use href="#i-arrow"/></svg></button></div>
+      </section>
+    </div>
+
+    <aside class="details" id="details" aria-label="Informazioni del rilievo">
+      <button id="closeSheet" class="icon-button close-sheet" aria-label="Chiudi scheda"><svg><use href="#i-close"/></svg></button>
+      <div class="detail-heading"><span class="eyebrow" id="detailEyebrow">CAMPAGNA 2025</span><h2 id="detailTitle">Tomba di Panehsy</h2><p id="detailSubtitle">Documentazione fotogrammetrica</p></div>
+      <div class="detail-tags"><span class="tag" id="yearTag">Rilievo 2025</span><span class="tag muted">Saqqara</span></div>
+      <p class="detail-description" id="detailDescription">Esplora il modello tridimensionale associato all’ortofoto e osserva lo scavo da nuovi punti di vista.</p>
+      <div id="modelCard" class="model-card"><div class="section-label"><h3>Modello 3D</h3><span>INTERATTIVO</span></div><button class="model-preview" id="modelPreview" aria-label="Apri il modello 3D della tomba di Panehsy"><img id="modelPoster" src="assets/previews/model.webp" alt="Anteprima del modello fotogrammetrico di Panehsy"><span class="preview-corner"><svg><use href="#i-full"/></svg></span><span class="preview-caption"><svg><use href="#i-cube"/></svg>Esplora da ogni prospettiva</span></button><button class="primary-button" id="openModel"><svg><use href="#i-cube"/></svg>Esplora modello 3D<svg class="button-arrow"><use href="#i-arrow"/></svg></button><p class="gesture-hint">Ruota · ingrandisci · sposta la vista</p></div>
+      <div class="empty-model" id="emptyModel" hidden><svg><use href="#i-map"/></svg><h3>Il rilievo del 2019</h3><p>Esplora l’ortofoto o confrontala con il 2025 mantenendo lo stesso inquadramento.</p><button id="go2025" class="text-button">Passa al 2025 e apri il 3D <span>→</span></button></div>
+      <div class="survey-details"><h3>Documentazione disponibile</h3><dl><div><dt>Anno</dt><dd id="recordYear">2025</dd></div><div><dt>Contenuti</dt><dd id="recordContent">Ortofoto + modello 3D</dd></div><div><dt>Riferimento</dt><dd>Coordinate locali · metri</dd></div></dl></div>
+      <div class="offline-card"><button id="offlineBtn" class="offline-button"><svg><use href="#i-download"/></svg><span id="offlineLabel">Scarica per uso offline</span></button><progress id="offlineProgress" max="100" value="0" hidden></progress><p id="offlineHint">Porta con te ortofoto e modello 3D.</p></div>
+      <div class="detail-footer"><span class="status-dot" id="connectionDot"></span><span id="connectionStatus">Online</span><span class="version">Prototipo · v0.1</span></div>
+    </aside>
+  </main>
+
+  <dialog class="model-dialog" id="modelDialog" aria-labelledby="modelTitle"><div class="dialog-header"><div><span class="eyebrow">SAQQARA · RILIEVO 2025</span><h2 id="modelTitle">Tomba di Panehsy</h2></div><div class="dialog-actions"><button id="resetModel" class="icon-button" aria-label="Ripristina vista 3D"><svg><use href="#i-refresh"/></svg></button><button id="fullscreenModel" class="icon-button" aria-label="Modello a schermo intero"><svg><use href="#i-full"/></svg></button><button id="closeModel" class="icon-button" aria-label="Chiudi modello 3D"><svg><use href="#i-close"/></svg></button></div></div><div class="model-stage" id="modelStage"><div class="model-loading" id="modelLoading"><span class="spinner"></span><h3>Caricamento del modello 3D</h3><p id="modelLoadText">Preparazione del visualizzatore…</p><progress id="modelProgress" max="100" value="0"></progress></div><div id="modelError" class="model-error" hidden><h3>Il modello non è disponibile</h3><p id="modelErrorText"></p><button id="retryModel" class="primary-button">Riprova</button></div></div><div class="model-controls-hint"><span><b>Ruota</b> trascinando con un dito</span><span><b>Zoom</b> con due dita o rotella</span><span><b>Sposta</b> con due dita o tasto destro</span></div></dialog>
+
+  <dialog class="info-dialog" id="infoDialog" aria-labelledby="infoTitle"><div class="dialog-header"><div><span class="eyebrow">IL PROGETTO</span><h2 id="infoTitle">Atlante dello scavo</h2></div><button id="closeInfo" class="icon-button" aria-label="Chiudi informazioni"><svg><use href="#i-close"/></svg></button></div><div class="info-body"><p>Una prima esplorazione delle trasformazioni dello scavo di Saqqara attraverso due ortofoto e il modello fotogrammetrico di Panehsy.</p><h3>Come esplorare</h3><ul><li>Scegli il 2019 o il 2025: l’inquadramento rimane nella stessa posizione.</li><li>Usa <b>Confronto</b> e trascina il separatore per osservare la stessa area nelle due campagne.</li><li>Nel 2025, tocca il punto centrale per aprire la scheda del modello 3D.</li><li>Usa il pulsante con le quattro frecce per inquadrare il rilievo selezionato.</li></ul><h3>I dati</h3><div id="dataSummary"></div><p>È disponibile soltanto l’anno di ciascuna acquisizione. Il punto 3D è collocato al centro dell’ortofoto 2025, come indicato; non rappresenta una posizione di reperto.</p><p id="registrationNote" class="registration-note"></p><p>Le ortofoto sono servite a tessere e più livelli di risoluzione. La risoluzione massima corrisponde a quella dei TIFF ricevuti. Il modello 3D è il file GLB fornito, con geometria e texture originali.</p><p class="info-version">Prototipo v0.1 · Dati forniti da Alessandro Mandelli</p></div></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

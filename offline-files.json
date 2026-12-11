@@ -1,0 +1,330 @@
+{
+  "version": "0.1.0",
+  "totalBytes": 68170748,
+  "files": [
+    {
+      "path": "app.js",
+      "bytes": 25146
+    },
+    {
+      "path": "assets/icons/icon-192.png",
+      "bytes": 965
+    },
+    {
+      "path": "assets/icons/icon-512.png",
+      "bytes": 2919
+    },
+    {
+      "path": "assets/icons/icon.svg",
+      "bytes": 273
+    },
+    {
+      "path": "assets/models/Panehsy.glb",
+      "bytes": 50633684
+    },
+    {
+      "path": "assets/previews/2019.webp",
+      "bytes": 88076
+    },
+    {
+      "path": "assets/previews/2025.webp",
+      "bytes": 159866
+    },
+    {
+      "path": "assets/previews/model.webp",
+      "bytes": 81360
+    },
+    {
+      "path": "assets/tiles/2019/0/0_0.webp",
+      "bytes": 79438
+    },
+    {
+      "path": "assets/tiles/2019/1/0_0.webp",
+      "bytes": 260844
+    },
+    {
+      "path": "assets/tiles/2019/1/1_0.webp",
+      "bytes": 30950
+    },
+    {
+      "path": "assets/tiles/2019/2/0_0.webp",
+      "bytes": 259176
+    },
+    {
+      "path": "assets/tiles/2019/2/0_1.webp",
+      "bytes": 242964
+    },
+    {
+      "path": "assets/tiles/2019/2/1_0.webp",
+      "bytes": 309980
+    },
+    {
+      "path": "assets/tiles/2019/2/1_1.webp",
+      "bytes": 278524
+    },
+    {
+      "path": "assets/tiles/2019/2/2_0.webp",
+      "bytes": 51882
+    },
+    {
+      "path": "assets/tiles/2019/2/2_1.webp",
+      "bytes": 61294
+    },
+    {
+      "path": "assets/tiles/2019/3/0_0.webp",
+      "bytes": 177126
+    },
+    {
+      "path": "assets/tiles/2019/3/0_1.webp",
+      "bytes": 321358
+    },
+    {
+      "path": "assets/tiles/2019/3/0_2.webp",
+      "bytes": 230284
+    },
+    {
+      "path": "assets/tiles/2019/3/0_3.webp",
+      "bytes": 164420
+    },
+    {
+      "path": "assets/tiles/2019/3/1_0.webp",
+      "bytes": 230266
+    },
+    {
+      "path": "assets/tiles/2019/3/1_1.webp",
+      "bytes": 345664
+    },
+    {
+      "path": "assets/tiles/2019/3/1_2.webp",
+      "bytes": 330748
+    },
+    {
+      "path": "assets/tiles/2019/3/1_3.webp",
+      "bytes": 246612
+    },
+    {
+      "path": "assets/tiles/2019/3/2_0.webp",
+      "bytes": 271936
+    },
+    {
+      "path": "assets/tiles/2019/3/2_1.webp",
+      "bytes": 330990
+    },
+    {
+      "path": "assets/tiles/2019/3/2_2.webp",
+      "bytes": 350644
+    },
+    {
+      "path": "assets/tiles/2019/3/2_3.webp",
+      "bytes": 199788
+    },
+    {
+      "path": "assets/tiles/2019/3/3_0.webp",
+      "bytes": 340240
+    },
+    {
+      "path": "assets/tiles/2019/3/3_1.webp",
+      "bytes": 338518
+    },
+    {
+      "path": "assets/tiles/2019/3/3_2.webp",
+      "bytes": 346788
+    },
+    {
+      "path": "assets/tiles/2019/3/3_3.webp",
+      "bytes": 148356
+    },
+    {
+      "path": "assets/tiles/2019/3/4_0.webp",
+      "bytes": 65952
+    },
+    {
+      "path": "assets/tiles/2019/3/4_1.webp",
+      "bytes": 122478
+    },
+    {
+      "path": "assets/tiles/2019/3/4_2.webp",
+      "bytes": 162468
+    },
+    {
+      "path": "assets/tiles/2019/3/4_3.webp",
+      "bytes": 63376
+    },
+    {
+      "path": "assets/tiles/2025/0/0_0.webp",
+      "bytes": 121876
+    },
+    {
+      "path": "assets/tiles/2025/1/0_0.webp",
+      "bytes": 333454
+    },
+    {
+      "path": "assets/tiles/2025/1/0_1.webp",
+      "bytes": 47526
+    },
+    {
+      "path": "assets/tiles/2025/1/1_0.webp",
+      "bytes": 67776
+    },
+    {
+      "path": "assets/tiles/2025/1/1_1.webp",
+      "bytes": 40
+    },
+    {
+      "path": "assets/tiles/2025/2/0_0.webp",
+      "bytes": 330404
+    },
+    {
+      "path": "assets/tiles/2025/2/0_1.webp",
+      "bytes": 365290
+    },
+    {
+      "path": "assets/tiles/2025/2/0_2.webp",
+      "bytes": 143132
+    },
+    {
+      "path": "assets/tiles/2025/2/1_0.webp",
+      "bytes": 356176
+    },
+    {
+      "path": "assets/tiles/2025/2/1_1.webp",
+      "bytes": 333826
+    },
+    {
+      "path": "assets/tiles/2025/2/1_2.webp",
+      "bytes": 55844
+    },
+    {
+      "path": "assets/tiles/2025/2/2_0.webp",
+      "bytes": 143296
+    },
+    {
+      "path": "assets/tiles/2025/2/2_1.webp",
+      "bytes": 111180
+    },
+    {
+      "path": "assets/tiles/2025/2/2_2.webp",
+      "bytes": 44
+    },
+    {
+      "path": "assets/tiles/2025/3/0_0.webp",
+      "bytes": 233984
+    },
+    {
+      "path": "assets/tiles/2025/3/0_1.webp",
+      "bytes": 347104
+    },
+    {
+      "path": "assets/tiles/2025/3/0_2.webp",
+      "bytes": 363938
+    },
+    {
+      "path": "assets/tiles/2025/3/0_3.webp",
+      "bytes": 361648
+    },
+    {
+      "path": "assets/tiles/2025/3/0_4.webp",
+      "bytes": 273358
+    },
+    {
+      "path": "assets/tiles/2025/3/1_0.webp",
+      "bytes": 374924
+    },
+    {
+      "path": "assets/tiles/2025/3/1_1.webp",
+      "bytes": 382408
+    },
+    {
+      "path": "assets/tiles/2025/3/1_2.webp",
+      "bytes": 370346
+    },
+    {
+      "path": "assets/tiles/2025/3/1_3.webp",
+      "bytes": 387338
+    },
+    {
+      "path": "assets/tiles/2025/3/1_4.webp",
+      "bytes": 291818
+    },
+    {
+      "path": "assets/tiles/2025/3/2_0.webp",
+      "bytes": 357968
+    },
+    {
+      "path": "assets/tiles/2025/3/2_1.webp",
+      "bytes": 390128
+    },
+    {
+      "path": "assets/tiles/2025/3/2_2.webp",
+      "bytes": 382860
+    },
+    {
+      "path": "assets/tiles/2025/3/2_3.webp",
+      "bytes": 341504
+    },
+    {
+      "path": "assets/tiles/2025/3/2_4.webp",
+      "bytes": 204372
+    },
+    {
+      "path": "assets/tiles/2025/3/3_0.webp",
+      "bytes": 341530
+    },
+    {
+      "path": "assets/tiles/2025/3/3_1.webp",
+      "bytes": 382578
+    },
+    {
+      "path": "assets/tiles/2025/3/3_2.webp",
+      "bytes": 397246
+    },
+    {
+      "path": "assets/tiles/2025/3/3_3.webp",
+      "bytes": 216752
+    },
+    {
+      "path": "assets/tiles/2025/3/3_4.webp",
+      "bytes": 50
+    },
+    {
+      "path": "assets/tiles/2025/3/4_0.webp",
+      "bytes": 244716
+    },
+    {
+      "path": "assets/tiles/2025/3/4_1.webp",
+      "bytes": 325028
+    },
+    {
+      "path": "assets/tiles/2025/3/4_2.webp",
+      "bytes": 302322
+    },
+    {
+      "path": "assets/tiles/2025/3/4_3.webp",
+      "bytes": 117038
+    },
+    {
+      "path": "assets/tiles/2025/3/4_4.webp",
+      "bytes": 48
+    },
+    {
+      "path": "assets/vendor/model-viewer.min.js",
+      "bytes": 979139
+    },
+    {
+      "path": "data.json",
+      "bytes": 3048
+    },
+    {
+      "path": "index.html",
+      "bytes": 11417
+    },
+    {
+      "path": "manifest.webmanifest",
+      "bytes": 490
+    },
+    {
+      "path": "styles.css",
+      "bytes": 20431
+    }
+  ]
+}
