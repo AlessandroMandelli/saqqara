@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#185856">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="description" content="Consulta e confronta i rilievi archeologici dello scavo di Saqqara.">
+  <title>Saqqara · Atlante dello scavo</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css?v=0.2.0">
+  <script type="module" src="app.js?v=0.2.0"></script>
+</head>
+<body>
+  <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2Z M9 3v16 M15 5v16"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Z M3 7l9 5 9-5 M12 12v10 M7.5 4.5l9 5"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m3 17 5-4 3 2 4-5 6 7"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M8 3H3v5 M16 3h5v5 M3 16v5h5 M21 16v5h-5 M9 9l-6-6 M15 9l6-6 M9 15l-6 6 M15 15l6 6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6 M12 7h.01"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12 M18 6 6 18"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><path d="M8 3H3v5 M16 3h5v5 M3 16v5h5 M21 16v5h-5"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5 M4 17v-5h5 M19 11a7 7 0 0 0-12-5L4 9 M5 13a7 7 0 0 0 12 5l3-3"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  </defs></svg>
+
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Saqqara, Atlante dello scavo">
+      <span class="brand-icon"><svg aria-hidden="true"><use href="#i-map"/></svg></span>
+      <span><strong>SAQQARA</strong><small>Atlante dello scavo</small></span>
+    </a>
+  </header>
+
+  <main class="workspace">
+    <div class="map-shell" id="mapShell">
+      <section class="map-stage" id="mapStage" aria-label="Mappa dello scavo">
+        <canvas id="mapCanvas" tabindex="0" aria-label="Mappa. Trascina per spostarti e usa la rotella, due dita o i tasti più e meno per lo zoom."></canvas>
+        <div class="map-toolbar" aria-label="Controlli della mappa">
+          <button type="button" id="zoomIn" aria-label="Ingrandisci">+</button>
+          <button type="button" id="zoomOut" aria-label="Riduci">−</button>
+          <button type="button" id="fitAll" aria-label="Inquadra tutta la concessione" title="Zoom all"><svg aria-hidden="true"><use href="#i-fit"/></svg></button>
+        </div>
+        <div class="layer-toolbar" id="layerToolbar" aria-label="Livelli della mappa">
+          <div class="category-switches">
+            <button type="button" class="layer-switch" role="switch" aria-checked="true" data-category="oggetti"><span class="switch-track" aria-hidden="true"></span>Oggetti</button>
+            <button type="button" class="layer-switch" role="switch" aria-checked="true" data-category="contesti"><span class="switch-track" aria-hidden="true"></span>Contesti</button>
+            <button type="button" class="layer-switch" role="switch" aria-checked="true" data-category="strutture"><span class="switch-track" aria-hidden="true"></span>Strutture</button>
+          </div>
+          <div class="map-switches">
+            <button type="button" class="layer-switch" id="gridSwitch" role="switch" aria-checked="false"><span class="switch-track" aria-hidden="true"></span>Griglia</button>
+            <button type="button" class="layer-switch" id="compareSwitch" role="switch" aria-checked="false"><span class="switch-track" aria-hidden="true"></span>Confronto</button>
+          </div>
+        </div>
+        <button type="button" class="close-compare" id="closeCompare" hidden><svg aria-hidden="true"><use href="#i-close"/></svg>Chiudi confronto</button>
+        <div class="north" title="Nord della griglia locale"><span>N</span><svg viewBox="0 0 20 24" aria-hidden="true"><path d="M10 1 18 23 10 18 2 23Z" fill="currentColor"/></svg></div>
+        <div class="map-loading" id="mapLoading" role="status"><span class="spinner" aria-hidden="true"></span><span id="mapLoadText">Caricamento della mappa…</span></div>
+        <div class="map-tags" id="mapTags" aria-label="Tag dello scavo"></div>
+        <div class="compare-divider" id="compareDivider" hidden>
+          <div class="compare-handle" id="compareHandle" role="slider" tabindex="0" aria-label="Posizione del divisore del confronto" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+            <svg class="reverse" aria-hidden="true"><use href="#i-chevron"/></svg><svg aria-hidden="true"><use href="#i-chevron"/></svg>
+          </div>
+        </div>
+        <div class="map-bottom">
+          <div class="scale" aria-label="Scala metrica"><span id="scaleLabel"></span><i id="scaleBar"></i></div>
+          <div class="coordinate-readout" id="coordinates"><span>E <span id="eastPrefix"></span><b id="eastValue"></b></span><span aria-hidden="true">·</span><span>N <span id="northPrefix"></span><b id="northValue"></b> m</span></div>
+        </div>
+      </section>
+
+      <aside class="details" id="details" aria-labelledby="detailTitle" inert aria-hidden="true">
+        <button type="button" class="icon-button close-details" id="closeDetails" aria-label="Chiudi informazioni"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+        <div class="detail-heading">
+          <p class="eyebrow" id="detailDate"></p>
+          <h2 id="detailTitle"></h2>
+        </div>
+        <div class="detail-description" id="detailDescription"></div>
+      </aside>
+    </div>
+
+    <section class="timeline" id="timeline" aria-label="Linea del tempo">
+      <div class="timeline-row">
+        <h2 id="yearLabel">Anno del rilievo</h2>
+        <div class="timeline-track" id="yearTrack"></div>
+      </div>
+      <div class="timeline-row">
+        <h2 id="dayLabel">Giorno</h2>
+        <div class="timeline-track" id="dayTrack"></div>
+      </div>
+    </section>
+    <section class="compare-dates" id="compareDates" aria-label="Date del confronto" hidden>
+      <div class="select-wrap"><select id="leftDate" aria-label="Data dell’ortofoto a sinistra"></select><svg aria-hidden="true"><use href="#i-chevron"/></svg></div>
+      <div class="select-wrap"><select id="rightDate" aria-label="Data dell’ortofoto a destra"></select><svg aria-hidden="true"><use href="#i-chevron"/></svg></div>
+    </section>
+  </main>
+
+  <dialog class="asset-dialog" id="modelDialog" aria-labelledby="modelTitle">
+    <div class="dialog-header">
+      <h2 id="modelTitle"></h2>
+      <div class="dialog-actions">
+        <button type="button" id="resetModel" class="icon-button" aria-label="Ripristina vista dall’alto" title="Vista dall’alto"><svg aria-hidden="true"><use href="#i-refresh"/></svg></button>
+        <button type="button" id="fullscreenModel" class="icon-button" aria-label="Modello a schermo intero"><svg aria-hidden="true"><use href="#i-full"/></svg></button>
+        <button type="button" id="closeModel" class="icon-button" aria-label="Chiudi modello 3D"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+    </div>
+    <div class="model-stage" id="modelStage">
+      <div class="asset-status" id="modelLoading" role="status" hidden><span class="spinner" aria-hidden="true"></span><p id="modelLoadText">Caricamento del modello 3D…</p><progress id="modelProgress" max="100" value="0" aria-label="Caricamento del modello 3D"></progress></div>
+      <div class="asset-status" id="modelError" role="alert" hidden><p id="modelErrorText"></p><button type="button" class="primary-button" id="retryModel">Riprova</button></div>
+    </div>
+  </dialog>
+
+  <dialog class="asset-dialog" id="orthoDialog" aria-labelledby="orthoTitle">
+    <div class="dialog-header">
+      <h2 id="orthoTitle"></h2>
+      <div class="dialog-actions">
+        <button type="button" class="icon-button" id="closeOrtho" aria-label="Chiudi ortofoto"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+    </div>
+    <div class="ortho-stage">
+      <canvas id="orthoCanvas" tabindex="0" aria-label="Ortofoto. Trascina per spostarti e usa la rotella, due dita o i tasti più e meno per lo zoom."></canvas>
+      <div class="map-toolbar">
+        <button type="button" id="orthoZoomIn" aria-label="Ingrandisci ortofoto">+</button>
+        <button type="button" id="orthoZoomOut" aria-label="Riduci ortofoto">−</button>
+        <button type="button" id="orthoFit" aria-label="Inquadra tutta l’ortofoto"><svg aria-hidden="true"><use href="#i-fit"/></svg></button>
+      </div>
+      <div class="map-loading" id="orthoStatus" role="status" hidden></div>
+    </div>
+  </dialog>
+</body>
+</html>
