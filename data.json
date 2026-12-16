@@ -10,7 +10,16 @@
   ],
   "map": {
     "basemap": {
-      "surveyId": "2019"
+      "image": "assets/basemap/superiore-allineato.webp",
+      "width": 4110,
+      "height": 2329,
+      "pixelSize": 0.04890223568054,
+      "bounds": {
+        "left": 634.5554101906871,
+        "right": 835.5435988377064,
+        "top": 382.21987407910063,
+        "bottom": 268.326567179123
+      }
     },
     "initialView": {
       "surveyId": "2025"
