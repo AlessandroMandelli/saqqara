@@ -22,7 +22,7 @@ const state = {
   categories: new Set(categorySwitches.map(control => control.dataset.category))
 };
 
-let base, config, years, hotspots, rasters, models;
+let base, config, years, campaignDates, hotspots, rasters, overviewRasters, models;
 let yearTrack, detailPoint, detailTrigger;
 let visibleTags = [];
 let popupOrtho;
@@ -113,16 +113,25 @@ function track(parent, entries, value, labelId, select) {
     }
   }
   update(value);
+  const selected = buttons[entries.findIndex(entry => entry.key === value)];
+  if (selected && parent.scrollWidth > parent.clientWidth) {
+    parent.scrollLeft = Math.max(0, selected.offsetLeft + selected.offsetWidth + 8 - parent.clientWidth);
+  }
   return update;
 }
 
 function selectYear(year) {
   if (year === state.year) return;
   state.year = year;
-  const dates = [...new Set(hotspots
+  const listedDates = (campaignDates[year] ?? []).map(isoDate).filter(date => date.startsWith(year + '-'));
+  const hotspotDates = hotspots
     .filter(point => point.year === year && point.date)
-    .map(point => point.date))].sort();
-  state.day = dates[0] ?? '';
+    .map(point => point.date);
+  const orthoDates = overviewRasters
+    .filter(([, raster]) => raster.year === year && raster.date)
+    .map(([, raster]) => raster.date);
+  const dates = [...new Set([...listedDates, ...hotspotDates, ...orthoDates])].sort();
+  state.day = dates.find(date => orthoDates.includes(date)) ?? dates[0] ?? '';
   rememberYear();
   yearTrack(year);
   const dayTrack = track($('dayTrack'), dates.map(date => ({ key: date, label: dateLabel(date, dayFormatter) })), state.day, 'dayLabel', date => {
@@ -282,6 +291,8 @@ function drawMap(view) {
     if (left && left !== base) status.push(view.paint(left, 0, right ? split : view.width));
     if (right && right !== base) status.push(view.paint(right, left ? split : 0));
   } else {
+    const activeRaster = overviewRasters.find(([, raster]) => raster.year === state.year && raster.date === state.day)?.[1];
+    if (activeRaster && activeRaster !== base) status.push(view.paint(activeRaster));
     if (state.grid) view.paintGrid(config.grid, base.bounds);
     showTags(view);
   }
@@ -326,11 +337,9 @@ function setComparison(enabled) {
 }
 
 function setDateOptions() {
-  const compareRasters = [...rasters].filter(([, raster]) => raster.compare !== false && (raster.date || raster.year));
-  compareRasters.sort(([, a], [, b]) => (a.date || a.year).localeCompare(b.date || b.year));
   for (const select of [leftDate, rightDate]) {
     const options = [new Option('Seleziona data', '')];
-    for (const [id, raster] of compareRasters) options.push(new Option(raster.date ? dateLabel(raster.date) : raster.year, id));
+    for (const [id, raster] of overviewRasters) options.push(new Option(raster.date ? dateLabel(raster.date) : raster.year, id));
     select.replaceChildren(...options);
   }
 }
@@ -403,15 +412,19 @@ document.addEventListener('keydown', event => {
 
 async function init() {
   // The versioned URLs reach the new files even in tabs controlled by the 0.1 worker.
-  const response = await fetch('./data.json?v=0.2.0');
+  const response = await fetch('./data.json?v=0.2.1');
   if (!response.ok) throw new Error('Dati del progetto non disponibili');
   const data = await response.json();
   config = data.map ?? {};
+  campaignDates = data.campaignDates ?? {};
   rasters = new Map((data.surveys ?? []).map(raster => {
     const date = isoDate(raster.date);
     const year = String(raster.year ?? date.slice(0, 4));
     return [String(raster.id ?? (date || year)), { ...raster, date, year }];
   }));
+  overviewRasters = [...rasters]
+    .filter(([, raster]) => raster.compare !== false && raster.year)
+    .sort(([, a], [, b]) => (a.date || a.year).localeCompare(b.date || b.year));
   models = new Map((data.models ?? (data.model ? [data.model] : [])).map(model => [model.id, model]));
   hotspots = (data.hotspots ?? []).map(point => {
     const date = isoDate(point.date);

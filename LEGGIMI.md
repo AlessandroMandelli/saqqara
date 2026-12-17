@@ -1,6 +1,6 @@
 # Saqqara · Atlante dello scavo
 
-L’atlante usa le ortofoto del 2019 e del 2025 e il modello di Panehsy. Lo sfondo provvisorio è l’ortofoto del 2019, che ha la copertura più ampia. All’apertura la mappa inquadra l’estensione del rilievo 2025. Il comando con quattro frecce inquadra tutto lo sfondo. La griglia provvisoria ha un passo di 5 m ed è allineata agli assi locali.
+L’atlante usa lo sfondo georeferenziato della concessione, le ortofoto del 22 aprile 2019 e del 16 ottobre 2022 e il modello 3D di Panehsy. All’apertura la mappa inquadra il settore di Panehsy. Il comando con quattro frecce inquadra tutto lo sfondo.
 
 ## Avvio
 
@@ -22,11 +22,17 @@ Ogni `bounds` ha quattro valori in coordinate locali, `left`, `right`, `top` e `
 
 ## Aggiungere date e tag
 
-Gli anni in `campaigns` appaiono sulla prima linea. Aggiungi la data in formato ISO (`YYYY-MM-DD`) al campo `date` di ogni hotspot datato. La riga Giorno mostra le date ricavate da quei tag. Per un tag di cui conosci soltanto l’anno, compila `year` e ometti `date`. I tag annuali sono disponibili per tutta la campagna.
+Gli anni in `campaigns` appaiono sulla prima linea. Elenca in `campaignDates` i giorni di ciascun anno in formato ISO (`YYYY-MM-DD`). La riga Giorno combina queste date con quelle delle ortofoto di campagna e dei tag. Ogni data appare una volta.
+
+Al cambio di anno si apre il primo giorno che ha un’ortofoto di campagna e questa si sovrappone allo sfondo. In un anno con giornate ma senza ortofoto viene selezionato il primo giorno del calendario. La scelta di un altro giorno mostra la relativa ortofoto se disponibile.
+
+Aggiungi il campo `date` a ogni hotspot datato. Per un tag di cui conosci soltanto l’anno, compila `year`. I tag annuali sono disponibili per tutta la campagna.
 
 Ogni voce di `hotspots` usa `id`, `name`, `category` (`oggetti`, `contesti` o `strutture`), `x` e `y`. `label` è il nome breve in mappa. `description` abilita la scheda testuale. `modelId` collega un GLB da `models` (o il singolo `model` esistente), `orthophotoId` collega l’`id` di un’ortofoto da `surveys`. Raggruppa questi campi nella stessa voce per affiancare le azioni sul medesimo tag.
 
-Le due tendine di Confronto usano la data di acquisizione delle ortofoto in `surveys`. Per le due immagini attuali è noto soltanto l’anno. Quando è nota la data, aggiungi `date` in formato ISO alla relativa voce. Imposta `compare: false` per escludere un’ortofoto di dettaglio dalle tendine e mantenerla disponibile nel suo popup. Per una nuova ortofoto, usa il formato a tessere esistente o fornisci `image` con la sua estensione `bounds`.
+Le ortofoto di campagna in `surveys` si usano sia sulla mappa sia nelle tendine di Confronto. La data in formato ISO del campo `date` determina il giorno di acquisizione. Con `compare: false`, un’ortofoto di dettaglio resta disponibile nel popup del suo tag. Per una nuova ortofoto, usa il formato a tessere esistente o fornisci `image` con la sua estensione `bounds`.
+
+I nomi di alcuni file originali riportano il 2025. La loro ortofoto è ora associata al 16 ottobre 2022 in `data.json`.
 
 ## Dati originali
 

@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.2.1",
   "title": "Saqqara · Atlante dello scavo",
   "campaigns": [
     "2018",
@@ -8,6 +8,48 @@
     "2023",
     "2025"
   ],
+  "campaignDates": {
+    "2018": [
+      "2018-03-25",
+      "2018-04-12",
+      "2018-04-18",
+      "2018-04-19",
+      "2018-04-22",
+      "2018-04-23"
+    ],
+    "2019": [
+      "2019-03-27",
+      "2019-03-28",
+      "2019-04-01",
+      "2019-04-04",
+      "2019-04-10",
+      "2019-04-14",
+      "2019-04-15",
+      "2019-04-17",
+      "2019-04-18",
+      "2019-04-20",
+      "2019-04-21",
+      "2019-04-22"
+    ],
+    "2022": [
+      "2022-09-22",
+      "2022-09-26",
+      "2022-09-28",
+      "2022-09-29",
+      "2022-09-30",
+      "2022-10-01",
+      "2022-10-02",
+      "2022-10-03",
+      "2022-10-04",
+      "2022-10-05",
+      "2022-10-06",
+      "2022-10-08",
+      "2022-10-10",
+      "2022-10-12",
+      "2022-10-13",
+      "2022-10-16"
+    ]
+  },
   "map": {
     "basemap": {
       "image": "assets/basemap/superiore-allineato.webp",
@@ -22,7 +64,7 @@
       }
     },
     "initialView": {
-      "surveyId": "2025"
+      "surveyId": "2022-10-16"
     },
     "grid": {
       "spacing": 5,
@@ -89,10 +131,11 @@
         377.544
       ],
       "coordinateSystem": "LOCAL_CS[\"Local Coordinates (m)\",LOCAL_DATUM[\"Local Datum\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]]]",
-      "id": "2019"
+      "id": "2019",
+      "date": "2019-04-22"
     },
     {
-      "year": "2025",
+      "year": "2022",
       "width": 2496,
       "height": 2449,
       "pixelSize": 0.01,
@@ -141,7 +184,8 @@
         362.4905
       ],
       "coordinateSystem": "LOCAL_CS[\"Local Coordinates (m)\",LOCAL_DATUM[\"Local Datum\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]]]",
-      "id": "2025"
+      "id": "2022-10-16",
+      "date": "2022-10-16"
     }
   ],
   "hotspots": [
@@ -155,8 +199,20 @@
       "modelId": "panehsy",
       "category": "strutture",
       "label": "Panehsy",
-      "orthophotoId": "2025",
-      "description": "Il tag coincide con il centro dell’ortofoto del rilievo 2025."
+      "description": "Modello 3D della tomba di Panehsy."
+    },
+    {
+      "id": "panehsy-2022-10-16",
+      "year": "2022",
+      "name": "Tomba di Panehsy",
+      "x": 680.5965,
+      "y": 350.2505,
+      "placement": "center-of-orthophoto",
+      "category": "strutture",
+      "label": "Panehsy",
+      "orthophotoId": "2022-10-16",
+      "description": "Il tag coincide con il centro dell’ortofoto del rilievo del 16 ottobre 2022.",
+      "date": "2022-10-16"
     }
   ],
   "model": {
