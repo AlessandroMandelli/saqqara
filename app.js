@@ -1,6 +1,6 @@
-import { createExplorer } from './explorer.js?v=0.3.3';
+import { createExplorer } from './explorer.js?v=0.3.4';
 import { RasterViewport } from './raster-map.js';
-import { createModelPopup } from './model-popup.js?v=0.3.3';
+import { createModelPopup } from './model-popup.js?v=0.3.4';
 
 const $ = id => document.getElementById(id);
 const tags = $('mapTags');
@@ -21,13 +21,14 @@ const state = {
   grid: false,
   divider: .5,
   categories: new Set(),
+  selectedGroup: '',
   selected: ''
 };
 
 let base, config, years, campaignDates, hotspots, rasters, overviewRasters, models;
 let yearTrack, detailPoint, detailTrigger;
 const tagStacks = new Map();
-const mapControls = document.querySelectorAll('#mapStage .map-toolbar, #gridSwitch, .north, .map-bottom > div');
+const mapControls = document.querySelectorAll('#mapStage .map-toolbar, .north, .map-bottom > div');
 let popupOrtho;
 const map = new RasterViewport($('mapCanvas'), drawMap, showCoordinates);
 const orthoMap = new RasterViewport($('orthoCanvas'), drawOrtho);
@@ -107,6 +108,8 @@ function track(parent, entries, value, labelId, select) {
         parent.scrollLeft += gap + current.offsetWidth / 2 - parent.clientWidth / 2;
       }
     }
+    // A hidden, previously selected thumb must not intercept clicks on a cleared day.
+    if (range) range.hidden = index < 0;
     if (range && index >= 0) {
       range.value = String(index);
       range.setAttribute('aria-valuetext', entries[index].label);
@@ -144,7 +147,16 @@ function frameDay() {
   map.fit(bounds);
 }
 
-function selectDay(year, requested, point) {
+// Keep the calendar and viewport in place. null means no day was chosen,
+// whereas an empty string represents a campaign with no dated acquisitions.
+function clearDate() {
+  state.day = null;
+  dayTrack?.(null);
+  state.grid = false;
+  $('gridSwitch').setAttribute('aria-pressed', 'false');
+}
+
+function selectDay(year, requested, point, group = '') {
   const dates = datesFor(year);
   const first = overviewRasters.find(([, r]) => r.year === year && r.date)?.[1].date;
   const day = requested || first || dates[0] || '';
@@ -156,6 +168,7 @@ function selectDay(year, requested, point) {
   }
   state.day = day;
   state.selected = point?.id ?? '';
+  state.selectedGroup = group;
   dayTrack?.(day);
   refreshTags();
   explorer.sync();
@@ -171,7 +184,7 @@ function selectDay(year, requested, point) {
 }
 
 function selectYear(year) {
-  if (state.year !== year) selectDay(year);
+  if (state.year !== year || state.day === null) selectDay(year);
 }
 
 function tagButton(className, iconName, label, name, activate, text = '') {
@@ -190,7 +203,7 @@ function refreshTags() {
   closeDetails(false);
   tagStacks.clear();
   tags.replaceChildren();
-  if (!state.compare && state.year) {
+  if (!state.compare && state.year && state.day !== null) {
     for (const point of hotspots) {
       if (point.year !== state.year || (point.date && point.date !== state.day) || !explorer.showsPin(point)) continue;
       // Merge only coincident survey positions, not points that just look close at this zoom.
@@ -409,7 +422,7 @@ function drawMap(view) {
     if (left && left !== base) status.push(view.paint(left, 0, right ? split : view.width));
     if (right && right !== base) status.push(view.paint(right, left ? split : 0));
   } else {
-    const activeRaster = overviewRasters.find(([, raster]) => raster.year === state.year && raster.date === state.day)?.[1];
+    const activeRaster = state.day && overviewRasters.find(([, raster]) => raster.year === state.year && raster.date === state.day)?.[1];
     if (activeRaster && activeRaster !== base) status.push(view.paint(activeRaster));
     if (state.grid) view.paintGrid(config.grid, base.bounds);
     showTags(view);
@@ -456,9 +469,7 @@ function setComparison(enabled) {
     previousView = {center:{...map.center}, scale:map.scale, open:explorer.open};
     explorer.setOpen(false, false);
   }
-  $('explore').hidden = enabled;
-  $('compareSwitch').hidden = enabled;
-  $('gridSwitch').hidden = enabled;
+  $('mapActions').hidden = enabled;
   $('closeCompare').hidden = !enabled;
   $('timeline').hidden = enabled;
   $('compareDates').hidden = !enabled;
@@ -547,7 +558,7 @@ document.addEventListener('keydown', event => {
 
 async function init() {
   // The versioned URLs reach the new files even in tabs controlled by the 0.1 worker.
-  const response = await fetch('./data.json?v=0.3.3');
+  const response = await fetch('./data.json?v=0.3.4');
   if (!response.ok) throw new Error('Dati del progetto non disponibili');
   const data = await response.json();
   config = data.map ?? {};
@@ -591,7 +602,7 @@ async function init() {
   map.setHome(base.bounds, smallestPixel);
   map.resize();
   explorer = createExplorer({ icon, years, dates:datesFor, hotspots, state, models, rasters,
-    dayText:day => dateLabel(day, dayFormatter), selectDay,
+    dayText:day => dateLabel(day, dayFormatter), selectDay, clearDate,
     locate:point => selectDay(point.year, point.date, point), refresh:refreshTags,
     openModel, openOrtho, closeInfo:closeDetails, viewport:map });
   const start = isoDate(initial?.date);

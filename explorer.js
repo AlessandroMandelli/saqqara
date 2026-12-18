@@ -20,7 +20,7 @@ function button(label, cls, action, ...children) {
 }
 
 export function createExplorer({ icon, years, dates, hotspots, state, models, rasters,
-  dayText, selectDay, locate, refresh, openModel, openOrtho, closeInfo, viewport }) {
+  dayText, selectDay, clearDate, locate, refresh, openModel, openOrtho, closeInfo, viewport }) {
   const shell = $('mapShell'), panel = $('explorer'), tree = $('tree');
   const search = $('search'), filters = [...panel.querySelectorAll('[data-category]')];
   const narrow = matchMedia('(max-width: 820px)');
@@ -38,8 +38,11 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
     return (!state.categories.size || state.categories.has(p.category))
       && terms.every(term => index.get(p).some(value => value.includes(term)));
   }
+  const groupKey = p => (p.date || p.year + '/annual') + '/' + p.category;
   function showsPin(p) {
+    if (state.day === null) return false;
     if (state.selected) return p.id === state.selected;
+    if (state.selectedGroup) return groupKey(p) === state.selectedGroup && matches(p);
     return state.categories.has(p.category) && matches(p);
   }
   function activate(point) {
@@ -48,16 +51,17 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
   }
   function clearPoint() {
     state.selected = '';
+    state.selectedGroup = '';
     render();
     refresh();
   }
   function updateSelection() {
-    $('clearFilters').disabled = !search.value && !state.categories.size && !state.selected;
+    $('clearFilters').disabled = !search.value && !state.categories.size && !state.selected && !state.selectedGroup;
     const hint = $('selectionHint');
     let text = '';
-    if (!state.selected && results.length) {
+    if (!state.selected && !state.selectedGroup && results.length) {
       if (terms.length && results.length === 1) text = 'Premi Invio o scegli la voce per centrare il pin.';
-      else if (state.categories.size && !results.some(p => p.year === state.year && (!p.date || p.date === state.day))) {
+      else if (state.day && state.categories.size && !results.some(p => p.year === state.year && (!p.date || p.date === state.day))) {
         text = 'Nessun pin per la data attiva. Scegli una voce nei risultati.';
       }
     }
@@ -97,8 +101,8 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
   }
   narrow.addEventListener('change', () => { $('mapStage').inert = open && narrow.matches; });
   $('explore').onclick = () => {
-    // Each manual opening starts at campaign level. Keep the active filters and map selection.
-    if (!open) {
+    // Filtered results stay expanded when returning from the map on mobile.
+    if (!open && !filtered()) {
       expanded.clear();
       tree.scrollTop = 0;
       panel.scrollTop = 0;
@@ -140,23 +144,18 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
     return {row, group, arrow};
   }
 
-  function groups(parent, key, points) {
+  function groups(parent, points) {
     for (const cat of categories) {
       const subset = points.filter(p => p.category === cat);
       if (!subset.length) continue;
       const first = subset[0];
-      const active = !state.selected && state.categories.has(cat) && first.year === state.year
-        && (!first.date || first.date === state.day);
-      const { group } = branch(parent, key + '/' + cat, 'group-row ' + cat,
+      const branchKey = groupKey(first);
+      const active = state.selectedGroup === branchKey;
+      const { group } = branch(parent, branchKey, 'group-row ' + cat,
         names[cat], cat, subset, () => {
-          state.selected = '';
-          state.categories.clear();
-          if (!active) state.categories.add(cat);
-          apply();
-          if (!active) {
-            if (narrow.matches) setOpen(false);
-            selectDay(first.year, first.date);
-          }
+          if (active) return clearPoint();
+          if (narrow.matches) setOpen(false);
+          selectDay(first.year, first.date, null, branchKey);
         }, active);
       for (const point of subset) {
         const model = models.get(point.modelId), ortho = rasters.get(point.orthophotoId);
@@ -194,12 +193,12 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
       const points = results.filter(p => p.year === year);
       if (!points.length && filtered()) continue;
       const { group } = branch(root, year, 'year-row', year, 'folder', points,
-        null, state.year === year);
+        null, state.day !== null && state.year === year);
       const annual = points.filter(p => !p.date);
       if (annual.length) {
         const annualGroup = branch(group, year + '/annual', 'day-row', 'Giorno non indicato', 'day',
-          annual, () => { if (narrow.matches) setOpen(false); selectDay(year); }, state.year === year && !state.day);
-        groups(annualGroup.group, year + '/annual', annual);
+          annual, () => { if (narrow.matches) setOpen(false); selectDay(year); }, state.year === year && state.day === '');
+        groups(annualGroup.group, annual);
       }
       const calendar = dates(year);
       // Keep long runs of older, empty days accessible without pushing the surveys off screen.
@@ -227,7 +226,7 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
           item.arrow.style.visibility = 'hidden';
           item.group.hidden = true;
         }
-        groups(item.group, day, subset);
+        groups(item.group, subset);
       }
       if (!group.childElementCount) {
         group.append(node('div', 'tree-branch', node('p', 'no-results', 'Nessun rilievo disponibile')));
@@ -249,7 +248,7 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
   }
 
   function sync() {
-    if (!state.year || !open) return;
+    if (!state.year || !open || state.day === null) return;
     expanded.add(state.year);
     const key = state.day || state.year + '/annual';
     expanded.add(key);
@@ -261,19 +260,16 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
   function apply() {
     terms = search.value.trim().split(/\s+/).map(normalize).filter(Boolean);
     state.selected = '';
+    state.selectedGroup = '';
     results = hotspots.filter(matches);
     for (const b of filters) b.setAttribute('aria-pressed', String(state.categories.has(b.dataset.category)));
-    const count = state.categories.size + Number(terms.length > 0);
-    $('filterBadge').hidden = !count;
-    $('filterBadge').querySelector('b').textContent = count;
-    $('filterBadge').setAttribute('aria-label', count === 1 ? 'Un filtro attivo' : count + ' filtri attivi');
     expanded.clear();
     if (filtered()) {
       for (const p of results) {
         const key = p.date || p.year + '/annual';
         expanded.add(p.year);
         expanded.add(key);
-        expanded.add(key + '/' + p.category);
+        expanded.add(groupKey(p));
       }
     }
     render();
@@ -297,11 +293,13 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
     const cat = b.dataset.category;
     if (state.categories.has(cat)) state.categories.delete(cat);
     else state.categories.add(cat);
+    clearDate();
     apply();
   };
   $('clearFilters').onclick = () => {
     search.value = '';
     state.categories.clear();
+    clearDate();
     apply();
   };
   apply();
