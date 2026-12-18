@@ -1,6 +1,6 @@
-import { createExplorer } from './explorer.js?v=0.3.0';
+import { createExplorer } from './explorer.js?v=0.3.1';
 import { RasterViewport } from './raster-map.js';
-import { createModelPopup } from './model-popup.js?v=0.3.0';
+import { createModelPopup } from './model-popup.js?v=0.3.1';
 
 const $ = id => document.getElementById(id);
 const tags = $('mapTags');
@@ -49,16 +49,6 @@ function icon(name) {
   use.setAttribute('href', '#i-' + name);
   svg.append(use);
   return svg;
-}
-
-function readYear() {
-  try { return localStorage.getItem('saqqara-year'); }
-  catch { return ''; }
-}
-
-function rememberYear() {
-  try { localStorage.setItem('saqqara-year', state.year); }
-  catch { /* The preference is optional. */ }
 }
 
 function track(parent, entries, value, labelId, select) {
@@ -159,7 +149,6 @@ function selectDay(year, requested, point) {
   const day = requested || first || dates[0] || '';
   if (state.year !== year) {
     state.year = year;
-    rememberYear();
     yearTrack(year);
     dayTrack = track($('dayTrack'), dates.map(date => ({ key: date, label: dateLabel(date, dayFormatter) })),
       day, 'dayLabel', date => selectDay(year, date));
@@ -202,7 +191,7 @@ function refreshTags() {
   tags.replaceChildren();
   if (!state.compare && state.year) {
     for (const point of hotspots) {
-      if (point.year !== state.year || (point.date && point.date !== state.day) || !explorer.matches(point)) continue;
+      if (point.year !== state.year || (point.date && point.date !== state.day) || !explorer.showsPin(point)) continue;
       const marker = document.createElement('div');
       marker.className = 'map-tag ' + point.category;
       marker.classList.toggle('selected', point.id === state.selected);
@@ -488,7 +477,7 @@ document.addEventListener('keydown', event => {
 
 async function init() {
   // The versioned URLs reach the new files even in tabs controlled by the 0.1 worker.
-  const response = await fetch('./data.json?v=0.3.0');
+  const response = await fetch('./data.json?v=0.3.1');
   if (!response.ok) throw new Error('Dati del progetto non disponibili');
   const data = await response.json();
   config = data.map ?? {};
@@ -521,11 +510,10 @@ async function init() {
     surveys:overviewRasters, dayText:day => dateLabel(day, dayFormatter), selectDay,
     locate:point => selectDay(point.year, point.date, point), refresh:refreshTags,
     openModel, openOrtho, closeInfo:closeDetails, viewport:map });
-  map.fit(initialBounds);
-  const savedYear = readYear();
-  const year = years.includes(savedYear) ? savedYear : years.at(-1);
+  const start = isoDate(initial?.date);
+  const year = years.includes(start.slice(0, 4)) ? start.slice(0, 4) : years[0];
   yearTrack = track($('yearTrack'), years.map(key => ({ key, label: key })), year, 'yearLabel', selectYear);
-  selectYear(year);
+  selectDay(year, datesFor(year).includes(start) ? start : datesFor(year)[0]);
   if (!state.day || !overviewRasters.some(([,r]) => r.date === state.day)) map.fit(initialBounds);
   setDateOptions();
 

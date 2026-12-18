@@ -11,8 +11,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=0.3.0">
-  <script type="module" src="app.js?v=0.3.0"></script>
+  <link rel="stylesheet" href="styles.css?v=0.3.1">
+  <script type="module" src="app.js?v=0.3.1"></script>
 </head>
 <body>
   <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -59,7 +59,7 @@
           <h2 id="explorerTitle"><svg aria-hidden="true"><use href="#i-tree"/></svg>Esplora rilievi</h2>
           <button id="closeExplorer" class="icon-button" aria-label="Chiudi Esplora rilievi"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
         </div>
-        <label class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="search" placeholder="Cerca per nome o codice" aria-label="Cerca per nome o codice" autocomplete="off"></label>
+        <label class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="search" enterkeyhint="search" aria-controls="tree" placeholder="Cerca per nome o codice" aria-label="Cerca per nome o codice" autocomplete="off"></label>
         <fieldset><legend>Tipo di elemento</legend>
           <div class="filters">
             <button data-category="oggetti" aria-pressed="false"><svg aria-hidden="true"><use href="#i-oggetti"/></svg>Oggetti<svg class="check" aria-hidden="true"><use href="#i-check"/></svg></button>
@@ -71,6 +71,7 @@
           <span><svg aria-hidden="true"><use href="#i-filters"/></svg><span id="total" role="status"></span></span>
           <button id="clearFilters"><svg aria-hidden="true"><use href="#i-refresh"/></svg>Azzera filtri</button>
         </div>
+        <p class="selection-hint" id="selectionHint" hidden></p>
         <div id="tree" aria-label="Rilievi per anno e giorno"></div>
       </aside>
       <section class="map-stage" id="mapStage" aria-label="Mappa dello scavo">

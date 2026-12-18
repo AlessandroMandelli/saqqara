@@ -369,3 +369,8 @@ canvas:focus-visible { outline-offset: -3px; }
   .map-stage, .details, .explorer { transition: none; }
   .spinner { animation-duration: 2s; }
 }
+
+.selection-hint { margin:0 0 7px; color:var(--muted); font-size:12px; line-height:1.45; }
+.group-row.current { background:var(--soft); }
+.group-row.current .row-title::after { content:'✓'; font-weight:750; }
+.entry.selected .entry-name::before { width:8px; height:8px; outline:1px solid var(--tone); outline-offset:2px; }

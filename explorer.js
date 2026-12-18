@@ -25,12 +25,46 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
   const search = $('search'), filters = [...panel.querySelectorAll('[data-category]')];
   const narrow = matchMedia('(max-width: 820px)');
   const expanded = new Set();
-  const index = new Map(hotspots.map(p => [p, [p.name, p.label, p.code, p.id]
-    .filter(Boolean).map(normalize)]));
-  let query = '', results = hotspots, open = false;
-  const filtered = () => query || state.categories.size;
-  const matches = p => (!state.categories.size || state.categories.has(p.category))
-    && (!query || index.get(p).some(value => value.includes(query)));
+  const index = new Map(hotspots.map(p => {
+    const fields = [p.name, p.label, p.code, p.id, ...(p.aliases ?? []), p.year, p.date,
+      p.date && dayText(p.date), p.date && new Intl.DateTimeFormat('it-IT',
+        {dateStyle:'long', timeZone:'UTC'}).format(new Date(p.date))];
+    return [p, fields.filter(Boolean).map(normalize)];
+  }));
+  let terms = [], results = hotspots, open = false;
+  const filtered = () => terms.length > 0 || state.categories.size > 0;
+  // Search narrows the tree. Only an explicit selection makes a pin visible.
+  function matches(p) {
+    return (!state.categories.size || state.categories.has(p.category))
+      && terms.every(term => index.get(p).some(value => value.includes(term)));
+  }
+  function showsPin(p) {
+    if (state.selected) return p.id === state.selected;
+    return state.categories.has(p.category) && matches(p);
+  }
+  function activate(point) {
+    if (narrow.matches) setOpen(false);
+    locate(point);
+  }
+  function clearPoint() {
+    state.selected = '';
+    render();
+    refresh();
+  }
+  function updateSelection() {
+    $('clearFilters').disabled = !search.value && !state.categories.size && !state.selected;
+    const hint = $('selectionHint');
+    let text = '';
+    if (!state.selected && results.length) {
+      if (terms.length && results.length === 1) text = 'Premi Invio o scegli la voce per centrare il pin.';
+      else if (!state.categories.size) text = 'Scegli una categoria o una voce per mostrare i pin.';
+      else if (!results.some(p => p.year === state.year && (!p.date || p.date === state.day))) {
+        text = 'Nessun pin per la data attiva. Scegli una voce nei risultati.';
+      }
+    }
+    hint.textContent = text;
+    hint.hidden = !text;
+  }
 
   function reveal() {
     const row = tree.querySelector('.entry.selected') ?? tree.querySelector('.day-row.current')
@@ -105,17 +139,29 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
     for (const cat of categories) {
       const subset = points.filter(p => p.category === cat);
       if (!subset.length) continue;
+      const first = subset[0];
+      const active = !state.selected && state.categories.has(cat) && first.year === state.year
+        && (!first.date || first.date === state.day);
       const { group } = branch(parent, key + '/' + cat, 'group-row ' + cat,
-        names[cat], cat, subset);
+        names[cat], cat, subset, () => {
+          state.selected = '';
+          state.categories.clear();
+          if (!active) state.categories.add(cat);
+          apply();
+          if (!active) {
+            if (narrow.matches) setOpen(false);
+            selectDay(first.year, first.date);
+          }
+        }, active);
       for (const point of subset) {
         const model = models.get(point.modelId), ortho = rasters.get(point.orthophotoId);
         const row = node('div', 'entry ' + cat + (state.selected === point.id ? ' selected' : ''));
         const title = point.name + (point.code ? ' · ' + point.code : '');
-        const select = () => {
-          if (narrow.matches) setOpen(false);
-          locate(point);
-        };
-        const focus = button('Centra ' + title, 'entry-name', select, node('span', '', point.name));
+        const select = () => activate(point);
+        const selected = state.selected === point.id;
+        const focus = button((selected ? 'Deseleziona ' : 'Centra ') + title, 'entry-name',
+          selected ? clearPoint : select, node('span', '', point.name));
+        focus.setAttribute('aria-pressed', String(selected));
         if (point.code) focus.append(node('small', '', point.code));
         row.append(focus);
         if (ortho) row.append(button('Apri ortofoto · ' + title, 'entry-icon', () => {
@@ -133,6 +179,7 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
   }
 
   function render() {
+    updateSelection();
     if (!open) return;
     const scroll = tree.scrollTop;
     const root = document.createDocumentFragment();
@@ -206,17 +253,16 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
   }
 
   function apply() {
-    query = normalize(search.value);
+    terms = search.value.trim().split(/\s+/).map(normalize).filter(Boolean);
+    state.selected = '';
     results = hotspots.filter(matches);
-    if (state.selected && !results.some(p => p.id === state.selected)) state.selected = '';
     for (const b of filters) b.setAttribute('aria-pressed', String(state.categories.has(b.dataset.category)));
-    const count = state.categories.size + Number(Boolean(query));
+    const count = state.categories.size + Number(terms.length > 0);
     $('total').textContent = results.length + (results.length === 1 ? ' risultato' : ' risultati');
     $('filterBadge').hidden = !count;
     $('filterBadge').querySelector('b').textContent = count;
     $('filterBadge').setAttribute('aria-label', count === 1 ? 'Un filtro attivo' : count + ' filtri attivi');
-    $('clearFilters').disabled = !search.value && !count;
-    if (query || state.categories.size) {
+    if (filtered()) {
       expanded.clear();
       for (const p of results) {
         const key = p.date || p.year + '/annual';
@@ -233,7 +279,15 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
     if (state.year) refresh();
   }
 
+  search.value = '';
   search.addEventListener('input', apply);
+  search.addEventListener('keydown', event => {
+    if (event.isComposing || !['Enter','ArrowDown'].includes(event.key)) return;
+    if (!terms.length || !results.length) return;
+    event.preventDefault();
+    if (event.key === 'Enter' && results.length === 1) activate(results[0]);
+    else tree.querySelector('.entry-name')?.focus();
+  });
   for (const b of filters) b.onclick = () => {
     const cat = b.dataset.category;
     if (state.categories.has(cat)) state.categories.delete(cat);
@@ -246,5 +300,5 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
     apply();
   };
   apply();
-  return { matches, sync, setOpen, get open() { return open; } };
+  return { showsPin, sync, setOpen, get open() { return open; } };
 }

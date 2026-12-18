@@ -1,4 +1,4 @@
-# Saqqara · Atlante dello scavo · 0.3.0
+# Saqqara · Atlante dello scavo · 0.3.1
 
 ## Pubblicazione con GitHub Desktop
 
@@ -11,11 +11,14 @@ Per la prova locale, nella cartella estratta esegui `py -m http.server 8000` su 
 
 ## Navigazione
 
-- **Esplora rilievi** permette di cercare il nome o il codice di un elemento in tutte le campagne. I filtri Oggetti, Contesti e Strutture si possono combinare. Senza filtri sono visibili tutti gli elementi. Il numero sul pulsante indica i criteri attivi, inclusa un’eventuale ricerca.
+- All’apertura e a ogni ricarica è selezionato il **25 marzo 2018**. Si vede lo sfondo generale inquadrato sul settore di Panehsy. Per questa giornata non sono ancora disponibili ortofoto o schede.
+- **Esplora rilievi** cerca nomi, codici e date in tutte le campagne. Puoi usare più parole, anche parziali. La ricerca riconosce sia «Panehsy» sia «Panhesy». Quando c’è un solo risultato, premi **Invio** per selezionarlo, passare alla sua data e centrarlo. Con più risultati scegli la voce che ti interessa.
+- Se non selezioni nulla, l’albero mostra tutte le schede e sulla mappa non compare alcuna bandierina. I filtri Oggetti, Contesti e Strutture si possono combinare. Una categoria mostra i suoi pin per la data attiva. Le frecce espandono i rami senza cambiare selezione.
+- Se scegli una voce compare soltanto il suo pin. Clicca di nuovo sul nome per tornare alle categorie attive, oppure usa **Azzera filtri** per cancellare ricerca e selezioni. Il numero sul pulsante Esplora rilievi indica i criteri attivi, inclusa un’eventuale ricerca.
 - Le frecce aprono e chiudono i rami. Puoi tenere aperti più anni o giorni. Il nome di un giorno aggiorna la mappa. Il nome di un elemento e il mirino lo centrano. Le icone delle risorse aprono i rispettivi visualizzatori.
-- I giorni precedenti privi di contenuti possono essere raggruppati nel pannello. Sono sempre disponibili sulla linea del tempo. Il contatore indica le schede associate ai pin. Al momento le tre schede disponibili sono tutte Strutture.
+- I giorni precedenti privi di contenuti possono essere raggruppati nel pannello. Sono sempre disponibili sulla linea del tempo. Il contatore indica le schede associate ai pin. Al momento le due schede disponibili sono tutte Strutture.
 - **2019 → 22 apr → Strutture → Tomba di Horemheb** mostra il pin sulla base grigia. Le coordinate locali X 713,64238 e Y 313,131 derivano dal baricentro del contorno indicativo tracciato sulla planimetria della concessione. Il punto serve alla navigazione e non costituisce un punto topografico misurato. L’ortofoto di campagna del 22 aprile riguarda un settore diverso e ha una propria icona sulla riga della data.
-- **2022 → 16 ott** mostra l’ortofoto di Panehsy. Il relativo modello resta nel **2025**, con giorno non indicato.
+- **2022 → 16 ott** mostra l’ortofoto di Panehsy. La stessa scheda, nella categoria Strutture, consente di aprire il modello 3D e l’ortofoto. Nel 2025 non rimane alcun duplicato.
 - La **i** apre le informazioni testuali a destra. Le azioni 3D e Ortofoto appaiono solo quando la risorsa è associata alla singola scheda.
 - La griglia sotto i comandi di zoom ha ancora il passo provvisorio di 5 m. **Confronta ortofoto** apre lo sfondo generale e due selettori vuoti. Scelte entrambe le date, il divisore scorre sulla zona comune. **Chiudi confronto** recupera la vista precedente.
 
@@ -35,13 +38,13 @@ Ogni `bounds` ha quattro valori in coordinate locali, `left`, `right`, `top` e `
 
 ## Aggiungere date e tag
 
-Gli anni in `campaigns` appaiono sulla prima linea. Elenca in `campaignDates` i giorni di ciascun anno in formato ISO (`YYYY-MM-DD`). La riga Giorno combina queste date con quelle delle ortofoto di campagna e dei tag. Ogni data appare una volta.
+Gli anni in `campaigns` appaiono sulla prima linea. Elenca in `campaignDates` i giorni di ciascun anno in formato ISO (`YYYY-MM-DD`). La data iniziale è configurata in `map.initialView.date`. La riga Giorno combina queste date con quelle delle ortofoto di campagna e dei tag. Ogni data appare una volta.
 
 Al cambio di anno si apre il primo giorno che ha un’ortofoto di campagna e questa si sovrappone allo sfondo. In un anno con giornate ma senza ortofoto viene selezionato il primo giorno del calendario. La scelta di un altro giorno mostra la relativa ortofoto se disponibile.
 
 Aggiungi il campo `date` a ogni hotspot datato. Per un tag di cui conosci soltanto l’anno, compila `year`. I tag annuali sono disponibili per tutta la campagna.
 
-Il campo facoltativo `code` è ricercabile. I campi `focusWidth` e `focusHeight` specificano le dimensioni in metri della vista centrata sul pin. Ogni voce di `hotspots` usa `id`, `name`, `category` (`oggetti`, `contesti` o `strutture`), `x` e `y`. `label` è il nome breve in mappa. `description` abilita la scheda testuale. `modelId` collega un GLB da `models` (o il singolo `model` esistente), `orthophotoId` collega l’`id` di un’ortofoto da `surveys`. Raggruppa questi campi nella stessa voce per affiancare le azioni sul medesimo tag.
+I campi facoltativi `code` e `aliases` (elenco di grafie alternative) sono ricercabili. I campi `focusWidth` e `focusHeight` specificano le dimensioni in metri della vista centrata sul pin. Ogni voce di `hotspots` usa `id`, `name`, `category` (`oggetti`, `contesti` o `strutture`), `x` e `y`. `label` è il nome breve in mappa. `description` abilita la scheda testuale. `modelId` collega un GLB da `models` (o il singolo `model` esistente), `orthophotoId` collega l’`id` di un’ortofoto da `surveys`. Raggruppa questi campi nella stessa voce per affiancare le azioni sul medesimo tag.
 
 Le ortofoto di campagna in `surveys` si usano sia sulla mappa sia nelle tendine di Confronto. La data in formato ISO del campo `date` determina il giorno di acquisizione. Con `compare: false`, un’ortofoto di dettaglio resta disponibile nel popup del suo tag. Per una nuova ortofoto, usa il formato a tessere esistente o fornisci `image` con la sua estensione `bounds`.
 
