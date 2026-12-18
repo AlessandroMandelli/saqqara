@@ -11,8 +11,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=0.3.1">
-  <script type="module" src="app.js?v=0.3.1"></script>
+  <link rel="stylesheet" href="styles.css?v=0.3.2">
+  <script type="module" src="app.js?v=0.3.2"></script>
 </head>
 <body>
   <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -32,6 +32,7 @@
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
     <symbol id="i-oggetti" viewBox="0 0 24 24"><path d="M3 3h9l10 10-9 9L3 12Z"/><circle cx="8" cy="8" r="1"/></symbol>
     <symbol id="i-contesti" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5Z M2 12l10 5 10-5 M2 17l10 5 10-5"/></symbol>
+    <symbol id="i-area-scavo" viewBox="0 0 24 24"><path d="M2 22 6.2 8.6q.4-1.3 1.5-.6l8.3 8.3q.7 1.1-.6 1.5Z" fill="currentColor" fill-opacity=".12"/><path d="m9 15 6-6m-2.2-.3 2.5 2.5 6-6a1.8 1.8 0 0 0-2.5-2.5Z"/></symbol>
     <symbol id="i-strutture" viewBox="0 0 24 24"><path d="M2 8l10-6 10 6zM5 11v7m5-7v7m4-7v7m5-7v7M2 21h20"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
     <symbol id="i-tree" viewBox="0 0 24 24"><path d="M3 3v15h8M3 6h8"/><rect x="11" y="2" width="11" height="8" rx="2"/><rect x="11" y="14" width="11" height="8" rx="2"/></symbol>
@@ -46,8 +47,8 @@
       <span><strong>SAQQARA</strong><small>Atlante dello scavo</small></span>
     </a>
     <div class="top-actions">
-      <button id="explore" aria-controls="explorer" aria-expanded="false"><svg aria-hidden="true"><use href="#i-panel"/></svg><span>Esplora rilievi</span><span id="filterBadge" hidden><svg aria-hidden="true"><use href="#i-filters"/></svg><b></b></span></button>
-      <button id="compareSwitch" class="primary-button"><svg aria-hidden="true"><use href="#i-compare"/></svg>Confronta ortofoto</button>
+      <button id="explore" class="outline-button" aria-controls="explorer" aria-expanded="false"><svg aria-hidden="true"><use href="#i-panel"/></svg><span>Esplora rilievi</span><span id="filterBadge" hidden><svg aria-hidden="true"><use href="#i-filters"/></svg><b></b></span></button>
+      <button id="compareSwitch" class="outline-button"><svg aria-hidden="true"><use href="#i-compare"/></svg>Confronta ortofoto</button>
       <button class="primary-button" id="closeCompare" hidden><svg aria-hidden="true"><use href="#i-close"/></svg>Chiudi confronto</button>
     </div>
   </header>
@@ -60,18 +61,19 @@
           <button id="closeExplorer" class="icon-button" aria-label="Chiudi Esplora rilievi"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
         </div>
         <label class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="search" enterkeyhint="search" aria-controls="tree" placeholder="Cerca per nome o codice" aria-label="Cerca per nome o codice" autocomplete="off"></label>
-        <fieldset><legend>Tipo di elemento</legend>
+        <div class="filter-heading">
+          <span id="filterTitle">Tipo di elemento</span>
+          <button id="clearFilters" disabled><svg aria-hidden="true"><use href="#i-refresh"/></svg>Azzera filtri</button>
+        </div>
+        <fieldset aria-labelledby="filterTitle">
           <div class="filters">
             <button data-category="oggetti" aria-pressed="false"><svg aria-hidden="true"><use href="#i-oggetti"/></svg>Oggetti<svg class="check" aria-hidden="true"><use href="#i-check"/></svg></button>
             <button data-category="contesti" aria-pressed="false"><svg aria-hidden="true"><use href="#i-contesti"/></svg>Contesti<svg class="check" aria-hidden="true"><use href="#i-check"/></svg></button>
+            <button data-category="area-scavo" aria-pressed="false"><svg aria-hidden="true"><use href="#i-area-scavo"/></svg>Area di scavo<svg class="check" aria-hidden="true"><use href="#i-check"/></svg></button>
             <button data-category="strutture" aria-pressed="false"><svg aria-hidden="true"><use href="#i-strutture"/></svg>Strutture<svg class="check" aria-hidden="true"><use href="#i-check"/></svg></button>
           </div>
         </fieldset>
-        <div class="result-bar">
-          <span><svg aria-hidden="true"><use href="#i-filters"/></svg><span id="total" role="status"></span></span>
-          <button id="clearFilters"><svg aria-hidden="true"><use href="#i-refresh"/></svg>Azzera filtri</button>
-        </div>
-        <p class="selection-hint" id="selectionHint" hidden></p>
+        <p class="selection-hint" id="selectionHint" role="status" hidden></p>
         <div id="tree" aria-label="Rilievi per anno e giorno"></div>
       </aside>
       <section class="map-stage" id="mapStage" aria-label="Mappa dello scavo">

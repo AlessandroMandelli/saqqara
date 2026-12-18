@@ -1,10 +1,10 @@
-# Saqqara · Atlante dello scavo · 0.3.1
+# Saqqara · Atlante dello scavo · 0.3.2
 
 ## Pubblicazione con GitHub Desktop
 
 1. Apri il repository Saqqara in GitHub Desktop e aggiorna la copia locale con **Fetch origin** e, se necessario, **Pull origin**.
 2. Estrai lo ZIP completo. Con **Repository → Show in Explorer** apri la cartella del repository e copia lì il contenuto estratto, sovrascrivendo i file omonimi. Il file `index.html` deve essere nella radice, accanto a `data.json` e ad `assets`. Conserva la cartella nascosta `.git`.
-3. Controlla che tra le modifiche figurino `explorer.js`, `assets/models/Horemheb_Draco.glb` e `assets/vendor/draco/`. Scrivi il riepilogo, scegli **Commit to main** e poi **Push origin**.
+3. Se parti dalla versione 0.3.1, le modifiche riguardano `app.js`, `explorer.js`, `data.json`, `index.html`, `styles.css` e questa guida. I modelli e le immagini restano invariati. Scrivi il riepilogo, scegli **Commit to main** e poi **Push origin**.
 4. Attendi la pubblicazione su GitHub Pages. Se compare ancora la vecchia barra, aggiorna con **Ctrl + F5**.
 
 Per la prova locale, nella cartella estratta esegui `py -m http.server 8000` su Windows o `python3 -m http.server 8000` su macOS e Linux. Apri `http://localhost:8000/`. L’apertura diretta del file HTML non consente il caricamento dei moduli e dei dati.
@@ -12,13 +12,14 @@ Per la prova locale, nella cartella estratta esegui `py -m http.server 8000` su 
 ## Navigazione
 
 - All’apertura e a ogni ricarica è selezionato il **25 marzo 2018**. Si vede lo sfondo generale inquadrato sul settore di Panehsy. Per questa giornata non sono ancora disponibili ortofoto o schede.
-- **Esplora rilievi** cerca nomi, codici e date in tutte le campagne. Puoi usare più parole, anche parziali. La ricerca riconosce sia «Panehsy» sia «Panhesy». Quando c’è un solo risultato, premi **Invio** per selezionarlo, passare alla sua data e centrarlo. Con più risultati scegli la voce che ti interessa.
-- Se non selezioni nulla, l’albero mostra tutte le schede e sulla mappa non compare alcuna bandierina. I filtri Oggetti, Contesti e Strutture si possono combinare. Una categoria mostra i suoi pin per la data attiva. Le frecce espandono i rami senza cambiare selezione.
+- Quando apri **Esplora rilievi**, le cartelle degli anni sono chiuse. La ricerca per nome, codice, categoria o data apre i rami corrispondenti. Puoi usare più parole, anche parziali. La ricerca riconosce sia «Panehsy» sia «Panhesy». Quando c’è un solo risultato, premi **Invio** per selezionarlo, passare alla sua data e centrarlo. Con più risultati scegli la voce che ti interessa.
+- Senza selezioni la mappa è priva di bandierine. Puoi combinare i filtri Oggetti, Contesti, Area di scavo e Strutture. Una categoria mostra i suoi pin per la data attiva. Le frecce espandono i rami senza cambiare selezione.
 - Se scegli una voce compare soltanto il suo pin. Clicca di nuovo sul nome per tornare alle categorie attive, oppure usa **Azzera filtri** per cancellare ricerca e selezioni. Il numero sul pulsante Esplora rilievi indica i criteri attivi, inclusa un’eventuale ricerca.
 - Le frecce aprono e chiudono i rami. Puoi tenere aperti più anni o giorni. Il nome di un giorno aggiorna la mappa. Il nome di un elemento e il mirino lo centrano. Le icone delle risorse aprono i rispettivi visualizzatori.
-- I giorni precedenti privi di contenuti possono essere raggruppati nel pannello. Sono sempre disponibili sulla linea del tempo. Il contatore indica le schede associate ai pin. Al momento le due schede disponibili sono tutte Strutture.
-- **2019 → 22 apr → Strutture → Tomba di Horemheb** mostra il pin sulla base grigia. Le coordinate locali X 713,64238 e Y 313,131 derivano dal baricentro del contorno indicativo tracciato sulla planimetria della concessione. Il punto serve alla navigazione e non costituisce un punto topografico misurato. L’ortofoto di campagna del 22 aprile riguarda un settore diverso e ha una propria icona sulla riga della data.
-- **2022 → 16 ott** mostra l’ortofoto di Panehsy. La stessa scheda, nella categoria Strutture, consente di aprire il modello 3D e l’ortofoto. Nel 2025 non rimane alcun duplicato.
+- I giorni precedenti privi di contenuti possono essere raggruppati nel pannello. Sono sempre disponibili sulla linea del tempo. Le icone accanto agli anni e ai giorni indicano le categorie disponibili.
+- **Area di scavo** raccoglie le ortofoto del 22 aprile 2019 e del 16 ottobre 2022. La cazzuola identifica la categoria. L’icona immagine apre l’ortofoto, mentre il mirino inquadra la sua estensione sulla mappa.
+- **2019 → 22 apr → Strutture → Tomba di Horemheb** mostra il pin sulla base grigia. Le coordinate locali X 713,64238 e Y 313,131 derivano dal baricentro del contorno indicativo tracciato sulla planimetria della concessione. Il punto serve alla navigazione e non costituisce un punto topografico misurato. L’ortofoto di campagna del 22 aprile riguarda un settore diverso.
+- **2022 → 16 ott → Strutture → Tomba di Panehsy** apre la scheda del modello 3D. Per vedere anche la bandierina dell’ortofoto, attiva sia Strutture sia Area di scavo senza selezionare una singola scheda.
 - La **i** apre le informazioni testuali a destra. Le azioni 3D e Ortofoto appaiono solo quando la risorsa è associata alla singola scheda.
 - La griglia sotto i comandi di zoom ha ancora il passo provvisorio di 5 m. **Confronta ortofoto** apre lo sfondo generale e due selettori vuoti. Scelte entrambe le date, il divisore scorre sulla zona comune. **Chiudi confronto** recupera la vista precedente.
 
@@ -44,9 +45,9 @@ Al cambio di anno si apre il primo giorno che ha un’ortofoto di campagna e que
 
 Aggiungi il campo `date` a ogni hotspot datato. Per un tag di cui conosci soltanto l’anno, compila `year`. I tag annuali sono disponibili per tutta la campagna.
 
-I campi facoltativi `code` e `aliases` (elenco di grafie alternative) sono ricercabili. I campi `focusWidth` e `focusHeight` specificano le dimensioni in metri della vista centrata sul pin. Ogni voce di `hotspots` usa `id`, `name`, `category` (`oggetti`, `contesti` o `strutture`), `x` e `y`. `label` è il nome breve in mappa. `description` abilita la scheda testuale. `modelId` collega un GLB da `models` (o il singolo `model` esistente), `orthophotoId` collega l’`id` di un’ortofoto da `surveys`. Raggruppa questi campi nella stessa voce per affiancare le azioni sul medesimo tag.
+I campi facoltativi `code` e `aliases` (elenco di grafie alternative) sono ricercabili. I campi `focusWidth` e `focusHeight` specificano le dimensioni in metri della vista centrata sul pin. Ogni voce di `hotspots` usa `id`, `name`, `category` (`oggetti`, `contesti`, `area-scavo` o `strutture`), `x` e `y`. `label` è il nome breve in mappa. `description` abilita la scheda testuale. `modelId` collega un GLB da `models` (o il singolo `model` esistente), `orthophotoId` collega l’`id` di un’ortofoto da `surveys`. Raggruppa questi campi nella stessa voce per affiancare le azioni sul medesimo tag.
 
-Le ortofoto di campagna in `surveys` si usano sia sulla mappa sia nelle tendine di Confronto. La data in formato ISO del campo `date` determina il giorno di acquisizione. Con `compare: false`, un’ortofoto di dettaglio resta disponibile nel popup del suo tag. Per una nuova ortofoto, usa il formato a tessere esistente o fornisci `image` con la sua estensione `bounds`.
+Le ortofoto di campagna in `surveys` si usano sia sulla mappa sia nelle tendine di Confronto. Per ciascuna ortofoto di campagna con `date` in formato ISO e `bounds` viene creata automaticamente una voce in Area di scavo. Il pin è al centro dell’estensione. Non duplicare la voce in `hotspots`. Con `compare: false`, un’ortofoto di dettaglio resta disponibile nel popup del suo tag. Per una nuova ortofoto, usa il formato a tessere esistente o fornisci `image` con la sua estensione `bounds`.
 
 I nomi di alcuni file originali riportano il 2025. La loro ortofoto è ora associata al 16 ottobre 2022 in `data.json`.
 

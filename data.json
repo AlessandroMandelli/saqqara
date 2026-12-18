@@ -1,5 +1,5 @@
 {
-  "version": "0.3.1",
+  "version": "0.3.2",
   "title": "Saqqara · Atlante dello scavo",
   "campaigns": [
     "2018",
@@ -199,8 +199,7 @@
       "placement": "center-of-orthophoto",
       "category": "strutture",
       "label": "Panehsy",
-      "orthophotoId": "2022-10-16",
-      "description": "Ortofoto e modello 3D della tomba di Panehsy. I due contenuti sono consultabili dalla stessa scheda del 16 ottobre 2022.",
+      "description": "Modello 3D della tomba di Panehsy, rilevata il 16 ottobre 2022. L’ortofoto della stessa data è disponibile in «Area di scavo».",
       "date": "2022-10-16",
       "modelId": "panehsy",
       "aliases": [

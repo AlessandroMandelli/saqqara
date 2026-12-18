@@ -1,6 +1,6 @@
-import { createExplorer } from './explorer.js?v=0.3.1';
+import { createExplorer } from './explorer.js?v=0.3.2';
 import { RasterViewport } from './raster-map.js';
-import { createModelPopup } from './model-popup.js?v=0.3.1';
+import { createModelPopup } from './model-popup.js?v=0.3.2';
 
 const $ = id => document.getElementById(id);
 const tags = $('mapTags');
@@ -477,7 +477,7 @@ document.addEventListener('keydown', event => {
 
 async function init() {
   // The versioned URLs reach the new files even in tabs controlled by the 0.1 worker.
-  const response = await fetch('./data.json?v=0.3.1');
+  const response = await fetch('./data.json?v=0.3.2');
   if (!response.ok) throw new Error('Dati del progetto non disponibili');
   const data = await response.json();
   config = data.map ?? {};
@@ -496,6 +496,20 @@ async function init() {
     return { ...point, date, year: String(point.year ?? date.slice(0, 4)), category: point.category ?? 'strutture' };
   });
 
+  // One entry per campaign orthophoto, using its original extent and acquisition date.
+  for (const [id, raster] of overviewRasters) {
+    if (!raster.date || !raster.bounds) continue;
+    const { left, right, bottom, top } = raster.bounds;
+    hotspots.push({
+      id: 'area-scavo-' + id, category: 'area-scavo', orthophotoId: id,
+      date: raster.date, year: raster.year,
+      name: raster.title || 'Ortofoto del ' + dateLabel(raster.date),
+      label: 'Area di scavo',
+      x: (left + right) / 2, y: (bottom + top) / 2,
+      focusWidth: right - left, focusHeight: top - bottom
+    });
+  }
+
   years = (data.campaigns ?? ['2018', '2019', '2022', '2023', '2025']).map(String);
   const background = config.basemap;
   base = background?.bounds ? background : rasters.get(background?.surveyId ?? '2019');
@@ -507,7 +521,7 @@ async function init() {
   map.setHome(base.bounds, smallestPixel);
   map.resize();
   explorer = createExplorer({ icon, years, dates:datesFor, hotspots, state, models, rasters,
-    surveys:overviewRasters, dayText:day => dateLabel(day, dayFormatter), selectDay,
+    dayText:day => dateLabel(day, dayFormatter), selectDay,
     locate:point => selectDay(point.year, point.date, point), refresh:refreshTags,
     openModel, openOrtho, closeInfo:closeDetails, viewport:map });
   const start = isoDate(initial?.date);

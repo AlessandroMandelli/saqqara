@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
-const categories = ['oggetti', 'contesti', 'strutture'];
-const names = { oggetti: 'Oggetti', contesti: 'Contesti', strutture: 'Strutture' };
+const names = { oggetti: 'Oggetti', contesti: 'Contesti', 'area-scavo': 'Area di scavo', strutture: 'Strutture' };
+const categories = Object.keys(names);
 const normalize = value => String(value).normalize('NFD').replace(/\p{M}/gu, '')
   .toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 
@@ -19,14 +19,14 @@ function button(label, cls, action, ...children) {
   return b;
 }
 
-export function createExplorer({ icon, years, dates, hotspots, state, models, rasters, surveys,
+export function createExplorer({ icon, years, dates, hotspots, state, models, rasters,
   dayText, selectDay, locate, refresh, openModel, openOrtho, closeInfo, viewport }) {
   const shell = $('mapShell'), panel = $('explorer'), tree = $('tree');
   const search = $('search'), filters = [...panel.querySelectorAll('[data-category]')];
   const narrow = matchMedia('(max-width: 820px)');
   const expanded = new Set();
   const index = new Map(hotspots.map(p => {
-    const fields = [p.name, p.label, p.code, p.id, ...(p.aliases ?? []), p.year, p.date,
+    const fields = [p.name, p.label, names[p.category], p.code, p.id, ...(p.aliases ?? []), p.year, p.date,
       p.date && dayText(p.date), p.date && new Intl.DateTimeFormat('it-IT',
         {dateStyle:'long', timeZone:'UTC'}).format(new Date(p.date))];
     return [p, fields.filter(Boolean).map(normalize)];
@@ -67,14 +67,14 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
   }
 
   function reveal() {
-    const row = tree.querySelector('.entry.selected') ?? tree.querySelector('.day-row.current')
-      ?? tree.querySelector('.year-row.current');
+    const row = [...tree.querySelectorAll('.entry.selected, .day-row.current, .year-row.current')]
+      .reverse().find(item => !item.closest('[hidden]'));
     if (!row) return;
     const scroller = tree.clientHeight < tree.scrollHeight ? tree : panel;
     const rect = row.getBoundingClientRect(), box = scroller.getBoundingClientRect();
-    const item = row.matches('.day-row') && !row.nextElementSibling.hidden
-      ? row.nextElementSibling.querySelector('.entry') : null;
-    const bottom = item?.getBoundingClientRect().bottom ?? rect.bottom;
+    const branch = row.nextElementSibling;
+    const bottom = row.matches('.day-row') && !branch.hidden
+      ? branch.getBoundingClientRect().bottom : rect.bottom;
     if (bottom > box.bottom || rect.top < box.top) {
       scroller.scrollTop += rect.top - box.top - Math.max(0, (box.height - (bottom - rect.top)) / 2);
     }
@@ -92,12 +92,20 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
     viewport.resize();
     if (open) {
       render();
-      requestAnimationFrame(reveal);
+      if (expanded.size) requestAnimationFrame(reveal);
     }
     if (focus) (open ? $('closeExplorer') : $('explore')).focus({preventScroll:true});
   }
   narrow.addEventListener('change', () => { $('mapStage').inert = open && narrow.matches; });
-  $('explore').onclick = () => setOpen(!open);
+  $('explore').onclick = () => {
+    // Each manual opening starts at campaign level. Keep the active filters and map selection.
+    if (!open) {
+      expanded.clear();
+      tree.scrollTop = 0;
+      panel.scrollTop = 0;
+    }
+    setOpen(!open);
+  };
   $('closeExplorer').onclick = () => setOpen(false);
 
   function branch(parent, key, cls, title, symbol, points, onSelect, current) {
@@ -118,16 +126,12 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
     const head = button(title, 'row-title', onSelect || toggle, icon(symbol), title);
     if (current) head.setAttribute('aria-current', 'true');
     row.append(arrow, head);
-    if (cls.includes('group-row')) {
-      head.append(node('span', 'group-count', String(points.length)));
-    } else {
+    if (!cls.includes('group-row')) {
       for (const cat of categories) {
-        const num = points.filter(p => p.category === cat).length;
-        if (!num) continue;
-        const count = node('span', 'type-count ' + cat, icon(cat), String(num));
-        count.title = num + ' · ' + names[cat];
-        count.setAttribute('aria-label', count.title);
-        head.append(count);
+        if (!points.some(p => p.category === cat)) continue;
+        const symbol = node('span', 'type-icon ' + cat, icon(cat));
+        symbol.title = names[cat];
+        head.append(symbol);
       }
     }
     parent.append(row, group);
@@ -196,7 +200,7 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
       }
       const calendar = dates(year);
       // Keep long runs of older, empty days accessible without pushing the surveys off screen.
-      const firstAsset = calendar.findIndex(d => points.some(p => p.date === d) || surveys.some(([,r]) => r.date === d));
+      const firstAsset = calendar.findIndex(d => points.some(p => p.date === d));
       const key = year + '/earlier';
       const fold = !filtered() && firstAsset > 5 && !expanded.has(key) &&
         !calendar.slice(0, firstAsset).includes(state.day);
@@ -211,7 +215,6 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
       for (const day of calendar.slice(fold ? firstAsset : 0)) {
         const subset = points.filter(p => p.date === day);
         if (filtered() && !subset.length) continue;
-        const raster = surveys.find(([,r]) => r.date === day)?.[1];
         const item = branch(group, day, 'day-row', dayText(day), 'day', subset, () => {
           if (narrow.matches) setOpen(false);
           selectDay(year, day);
@@ -220,11 +223,6 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
           item.arrow.disabled = true;
           item.arrow.style.visibility = 'hidden';
           item.group.hidden = true;
-        }
-        // A campaign orthophoto can cover a different area than the day's pins.
-        if (raster && !filtered() && !subset.some(p => rasters.get(p.orthophotoId) === raster)) {
-          const label = 'Ortofoto del ' + dayText(day) + ' ' + year;
-          item.row.append(button(label, 'entry-icon', () => openOrtho({name:label}, raster), icon('image')));
         }
         groups(item.group, day, subset);
       }
@@ -242,8 +240,7 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
   }
 
   function sync() {
-    if (!state.year) return;
-    if (!open && !filtered()) expanded.clear();
+    if (!state.year || !open) return;
     expanded.add(state.year);
     const key = state.day || state.year + '/annual';
     expanded.add(key);
@@ -258,24 +255,20 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
     results = hotspots.filter(matches);
     for (const b of filters) b.setAttribute('aria-pressed', String(state.categories.has(b.dataset.category)));
     const count = state.categories.size + Number(terms.length > 0);
-    $('total').textContent = results.length + (results.length === 1 ? ' risultato' : ' risultati');
     $('filterBadge').hidden = !count;
     $('filterBadge').querySelector('b').textContent = count;
     $('filterBadge').setAttribute('aria-label', count === 1 ? 'Un filtro attivo' : count + ' filtri attivi');
+    expanded.clear();
     if (filtered()) {
-      expanded.clear();
       for (const p of results) {
         const key = p.date || p.year + '/annual';
         expanded.add(p.year);
         expanded.add(key);
         expanded.add(key + '/' + p.category);
       }
-      render();
-      tree.scrollTop = 0;
-    } else {
-      expanded.clear();
-      sync();
     }
+    render();
+    tree.scrollTop = 0;
     if (state.year) refresh();
   }
 
@@ -286,7 +279,10 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
     if (!terms.length || !results.length) return;
     event.preventDefault();
     if (event.key === 'Enter' && results.length === 1) activate(results[0]);
-    else tree.querySelector('.entry-name')?.focus();
+    else {
+      if (!tree.querySelector('.entry-name')?.getClientRects().length) apply();
+      tree.querySelector('.entry-name')?.focus();
+    }
   });
   for (const b of filters) b.onclick = () => {
     const cat = b.dataset.category;
