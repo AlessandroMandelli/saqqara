@@ -20,7 +20,7 @@ function button(label, cls, action, ...children) {
 }
 
 export function createExplorer({ icon, years, dates, hotspots, state, models, rasters,
-  dayText, selectDay, clearDate, locate, refresh, openModel, openOrtho, closeInfo, viewport }) {
+  dayText, selectLevel, clearDate, refresh, openModel, openOrtho, closeInfo, viewport }) {
   const shell = $('mapShell'), panel = $('explorer'), tree = $('tree');
   const search = $('search'), filters = [...panel.querySelectorAll('[data-category]')];
   const narrow = matchMedia('(max-width: 820px)');
@@ -39,21 +39,21 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
       && terms.every(term => index.get(p).some(value => value.includes(term)));
   }
   const groupKey = p => (p.date || p.year + '/annual') + '/' + p.category;
-  function showsPin(p) {
-    if (state.day === null) return false;
-    if (state.selected) return p.id === state.selected;
-    if (state.selectedGroup) return groupKey(p) === state.selectedGroup && matches(p);
-    return state.categories.has(p.category) && matches(p);
+  // The same leaves drive the tree, framing, and the pins of the selected branch.
+  function contents() {
+    return results.filter(p => {
+      if (p.year !== state.year) return false;
+      if (state.selected) return p.id === state.selected;
+      if (state.selectedGroup) return groupKey(p) === state.selectedGroup;
+      return state.yearOnly || p.date === state.day;
+    });
   }
   function activate(point) {
     if (narrow.matches) setOpen(false);
-    locate(point);
+    selectLevel(point.year, point.date, {point});
   }
   function clearPoint() {
-    state.selected = '';
-    state.selectedGroup = '';
-    render();
-    refresh();
+    selectLevel(state.year, state.day);
   }
   function updateSelection() {
     $('clearFilters').disabled = !search.value && !state.categories.size && !state.selected && !state.selectedGroup;
@@ -62,7 +62,7 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
     if (!state.selected && !state.selectedGroup && results.length) {
       if (terms.length && results.length === 1) text = 'Premi Invio o scegli la voce per centrare il pin.';
       else if (state.day && state.categories.size && !results.some(p => p.year === state.year && (!p.date || p.date === state.day))) {
-        text = 'Nessun pin per la data attiva. Scegli una voce nei risultati.';
+        text = 'Nessun contenuto per la data attiva. Scegli una voce nei risultati.';
       }
     }
     hint.textContent = text;
@@ -124,6 +124,13 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
       if (expanded.has(key)) expanded.delete(key);
       else expanded.add(key);
       update();
+      // Collapsing the parent of the active leaf must not leave the image on the map.
+      if (state.selected && points.some(p => p.id === state.selected)) {
+        const year = points[0].year;
+        const day = cls === 'year-row' ? null : points[0].date;
+        const group = cls.includes('group-row') ? key : '';
+        selectLevel(year, day, {group, keepTree:true});
+      }
     };
     const arrow = button(title, 'disclose', toggle, icon('chevron'));
     const head = button(title, 'row-title', onSelect || toggle, icon(symbol), title);
@@ -155,7 +162,7 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
         names[cat], cat, subset, () => {
           if (active) return clearPoint();
           if (narrow.matches) setOpen(false);
-          selectDay(first.year, first.date, null, branchKey);
+          selectLevel(first.year, first.date, {group:branchKey});
         }, active);
       for (const point of subset) {
         const model = models.get(point.modelId), ortho = rasters.get(point.orthophotoId);
@@ -193,11 +200,11 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
       const points = results.filter(p => p.year === year);
       if (!points.length && filtered()) continue;
       const { group } = branch(root, year, 'year-row', year, 'folder', points,
-        null, state.day !== null && state.year === year);
+        () => selectLevel(year, null), state.year === year && (state.yearOnly || state.day !== null));
       const annual = points.filter(p => !p.date);
       if (annual.length) {
         const annualGroup = branch(group, year + '/annual', 'day-row', 'Giorno non indicato', 'day',
-          annual, () => { if (narrow.matches) setOpen(false); selectDay(year); }, state.year === year && state.day === '');
+          annual, () => { if (narrow.matches) setOpen(false); selectLevel(year, ''); }, state.year === year && state.day === '');
         groups(annualGroup.group, annual);
       }
       const calendar = dates(year);
@@ -219,7 +226,7 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
         if (filtered() && !subset.length) continue;
         const item = branch(group, day, 'day-row', dayText(day), 'day', subset, () => {
           if (narrow.matches) setOpen(false);
-          selectDay(year, day);
+          selectLevel(year, day);
         }, state.day === day);
         if (!subset.length) {
           item.arrow.disabled = true;
@@ -247,14 +254,18 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
     }
   }
 
-  function sync() {
-    if (!state.year || !open || state.day === null) return;
-    expanded.add(state.year);
-    const key = state.day || state.year + '/annual';
-    expanded.add(key);
-    for (const category of categories) expanded.add(key + '/' + category);
+  function sync(keepTree) {
+    if (!state.year || !open) return;
+    if (!keepTree) {
+      expanded.add(state.year);
+      if (state.day !== null) {
+        const key = state.day || state.year + '/annual';
+        expanded.add(key);
+        for (const category of categories) expanded.add(key + '/' + category);
+      }
+    }
     render();
-    if (open) requestAnimationFrame(reveal);
+    if (!keepTree) requestAnimationFrame(reveal);
   }
 
   function apply() {
@@ -303,5 +314,5 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
     apply();
   };
   apply();
-  return { showsPin, sync, setOpen, get open() { return open; } };
+  return { contents, sync, setOpen, get open() { return open; } };
 }

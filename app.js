@@ -1,6 +1,6 @@
-import { createExplorer } from './explorer.js?v=0.3.4';
+import { createExplorer } from './explorer.js?v=0.3.5';
 import { RasterViewport } from './raster-map.js';
-import { createModelPopup } from './model-popup.js?v=0.3.4';
+import { createModelPopup } from './model-popup.js?v=0.3.5';
 
 const $ = id => document.getElementById(id);
 const tags = $('mapTags');
@@ -17,6 +17,7 @@ let explorer, dayTrack, previousView;
 const state = {
   year: '',
   day: '',
+  yearOnly: false,
   compare: false,
   grid: false,
   divider: .5,
@@ -28,6 +29,8 @@ const state = {
 let base, config, years, campaignDates, hotspots, rasters, overviewRasters, models;
 let yearTrack, detailPoint, detailTrigger;
 const tagStacks = new Map();
+// Only an explicit campaign orthophoto entry may paint a layer on the main map.
+const campaignLayers = new Map();
 const mapControls = document.querySelectorAll('#mapStage .map-toolbar, .north, .map-bottom > div');
 let popupOrtho;
 const map = new RasterViewport($('mapCanvas'), drawMap, showCoordinates);
@@ -92,7 +95,10 @@ function track(parent, entries, value, labelId, select) {
     range.max = String(entries.length - 1);
     range.step = '1';
     range.setAttribute('aria-labelledby', labelId);
-    range.addEventListener('input', () => select(entries[Number(range.value)].key));
+    const selectThumb = () => select(entries[Number(range.value)].key);
+    range.addEventListener('input', selectThumb);
+    // A click on the current dot is also a return to that level from a leaf.
+    range.addEventListener('click', selectThumb);
   }
   inner.append(steps);
   if (range) inner.append(range);
@@ -128,63 +134,57 @@ function datesFor(year) {
   return [...new Set(days.filter(d => d.startsWith(year + '-')))].sort();
 }
 
-function frameDay() {
-  const raster = overviewRasters.find(([,r]) => r.date && r.date === state.day)?.[1];
-  const points = hotspots.filter(p => p.year === state.year && (!p.date || p.date === state.day));
-  if (!raster && !points.length) return;
-  const bounds = raster ? { ...raster.bounds } : {
-    left:Infinity, right:-Infinity, bottom:Infinity, top:-Infinity
-  };
-  for (const point of points) {
-    const w = point.focusWidth ?? (raster ? 0 : 25);
-    const h = point.focusHeight ?? (raster ? 0 : 25);
-    bounds.left = Math.min(bounds.left, point.x - w/2);
-    bounds.right = Math.max(bounds.right, point.x + w/2);
-    bounds.bottom = Math.min(bounds.bottom, point.y - h/2);
-    bounds.top = Math.max(bounds.top, point.y + h/2);
-  }
-  map.resize();
-  map.fit(bounds);
+function leafBounds(point) {
+  const raster = campaignLayers.get(point.id);
+  if (raster) return raster.bounds;
+  const w = point.focusWidth ?? (point.category === 'strutture' ? 26 : point.category === 'contesti' ? 12 : 4);
+  const h = point.focusHeight ?? w;
+  return { left:point.x-w/2, right:point.x+w/2, bottom:point.y-h/2, top:point.y+h/2 };
 }
 
-// Keep the calendar and viewport in place. null means no day was chosen,
-// whereas an empty string represents a campaign with no dated acquisitions.
+function frameContents(points) {
+  if (!points.length) return;
+  const bounds = {left:Infinity, right:-Infinity, bottom:Infinity, top:-Infinity};
+  for (const point of points) {
+    const box = leafBounds(point);
+    bounds.left = Math.min(bounds.left, box.left);
+    bounds.right = Math.max(bounds.right, box.right);
+    bounds.bottom = Math.min(bounds.bottom, box.bottom);
+    bounds.top = Math.max(bounds.top, box.top);
+  }
+  map.resize();
+  map.fit(bounds, .86);
+  map.cursor = null;
+}
+
+// A filter change clears the day without changing the map's centre or scale.
 function clearDate() {
   state.day = null;
+  state.yearOnly = false;
   dayTrack?.(null);
   state.grid = false;
   $('gridSwitch').setAttribute('aria-pressed', 'false');
 }
 
-function selectDay(year, requested, point, group = '') {
-  const dates = datesFor(year);
-  const first = overviewRasters.find(([, r]) => r.year === year && r.date)?.[1].date;
-  const day = requested || first || dates[0] || '';
+function selectLevel(year, day, {point, group = '', keepTree = false} = {}) {
   if (state.year !== year) {
     state.year = year;
     yearTrack(year);
-    dayTrack = track($('dayTrack'), dates.map(date => ({ key: date, label: dateLabel(date, dayFormatter) })),
-      day, 'dayLabel', date => selectDay(year, date));
+    const entries = datesFor(year).map(date => ({ key:date, label:dateLabel(date, dayFormatter) }));
+    dayTrack = track($('dayTrack'), entries, day, 'dayLabel', date => selectLevel(year, date));
   }
+  state.yearOnly = day === null;
   state.day = day;
   state.selected = point?.id ?? '';
   state.selectedGroup = group;
   dayTrack?.(day);
   refreshTags();
-  explorer.sync();
-  if (point) {
-    const w = point.focusWidth ?? (point.category === 'strutture' ? 26 : point.category === 'contesti' ? 12 : 4);
-    const h = point.focusHeight ?? w;
-    map.resize();
-    map.fit({ left:point.x-w/2, right:point.x+w/2, bottom:point.y-h/2, top:point.y+h/2 }, .86);
-    map.cursor = null;
-  } else {
-    frameDay();
-  }
+  explorer.sync(keepTree);
+  frameContents(explorer.contents());
 }
 
 function selectYear(year) {
-  if (state.year !== year || state.day === null) selectDay(year);
+  selectLevel(year, null);
 }
 
 function tagButton(className, iconName, label, name, activate, text = '') {
@@ -203,9 +203,8 @@ function refreshTags() {
   closeDetails(false);
   tagStacks.clear();
   tags.replaceChildren();
-  if (!state.compare && state.year && state.day !== null) {
-    for (const point of hotspots) {
-      if (point.year !== state.year || (point.date && point.date !== state.day) || !explorer.showsPin(point)) continue;
+  if (!state.compare && (state.selected || state.selectedGroup)) {
+    for (const point of explorer.contents()) {
       // Merge only coincident survey positions, not points that just look close at this zoom.
       const key = point.x.toFixed(6) + ',' + point.y.toFixed(6);
       let stack = tagStacks.get(key);
@@ -422,7 +421,7 @@ function drawMap(view) {
     if (left && left !== base) status.push(view.paint(left, 0, right ? split : view.width));
     if (right && right !== base) status.push(view.paint(right, left ? split : 0));
   } else {
-    const activeRaster = state.day && overviewRasters.find(([, raster]) => raster.year === state.year && raster.date === state.day)?.[1];
+    const activeRaster = campaignLayers.get(state.selected);
     if (activeRaster && activeRaster !== base) status.push(view.paint(activeRaster));
     if (state.grid) view.paintGrid(config.grid, base.bounds);
     showTags(view);
@@ -558,7 +557,7 @@ document.addEventListener('keydown', event => {
 
 async function init() {
   // The versioned URLs reach the new files even in tabs controlled by the 0.1 worker.
-  const response = await fetch('./data.json?v=0.3.4');
+  const response = await fetch('./data.json?v=0.3.5');
   if (!response.ok) throw new Error('Dati del progetto non disponibili');
   const data = await response.json();
   config = data.map ?? {};
@@ -581,8 +580,10 @@ async function init() {
   for (const [id, raster] of overviewRasters) {
     if (!raster.date || !raster.bounds) continue;
     const { left, right, bottom, top } = raster.bounds;
+    const entryId = 'area-scavo-' + id;
+    campaignLayers.set(entryId, raster);
     hotspots.push({
-      id: 'area-scavo-' + id, category: 'area-scavo', orthophotoId: id,
+      id: entryId, category: 'area-scavo', orthophotoId: id,
       date: raster.date, year: raster.year,
       name: raster.title || 'Ortofoto',
       label: 'Area di scavo',
@@ -602,14 +603,15 @@ async function init() {
   map.setHome(base.bounds, smallestPixel);
   map.resize();
   explorer = createExplorer({ icon, years, dates:datesFor, hotspots, state, models, rasters,
-    dayText:day => dateLabel(day, dayFormatter), selectDay, clearDate,
-    locate:point => selectDay(point.year, point.date, point), refresh:refreshTags,
+    dayText:day => dateLabel(day, dayFormatter), selectLevel, clearDate,
+    refresh:refreshTags,
     openModel, openOrtho, closeInfo:closeDetails, viewport:map });
   const start = isoDate(initial?.date);
   const year = years.includes(start.slice(0, 4)) ? start.slice(0, 4) : years[0];
   yearTrack = track($('yearTrack'), years.map(key => ({ key, label: key })), year, 'yearLabel', selectYear);
-  selectDay(year, datesFor(year).includes(start) ? start : datesFor(year)[0]);
-  if (!state.day || !overviewRasters.some(([,r]) => r.date === state.day)) map.fit(initialBounds);
+  const days = datesFor(year);
+  selectLevel(year, days.includes(start) ? start : days[0] ?? null);
+  if (!explorer.contents().length) map.fit(initialBounds);
   setDateOptions();
 
   if ('serviceWorker' in navigator && window.isSecureContext) {
