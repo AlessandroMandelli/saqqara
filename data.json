@@ -1,5 +1,5 @@
 {
-  "version": "0.2.1",
+  "version": "0.3.0",
   "title": "Saqqara · Atlante dello scavo",
   "campaigns": [
     "2018",
@@ -211,16 +211,42 @@
       "category": "strutture",
       "label": "Panehsy",
       "orthophotoId": "2022-10-16",
-      "description": "Il tag coincide con il centro dell’ortofoto del rilievo del 16 ottobre 2022.",
+      "description": "Ortofoto del settore della tomba di Panehsy, acquisita il 16 ottobre 2022.",
       "date": "2022-10-16"
+    },
+    {
+      "id": "horemheb-2019-04-22",
+      "year": "2019",
+      "date": "2019-04-22",
+      "name": "Tomba di Horemheb",
+      "category": "strutture",
+      "x": 713.64238,
+      "y": 313.131,
+      "placement": "centroid-of-approximate-outline-on-basemap",
+      "focusWidth": 80,
+      "focusHeight": 42,
+      "modelId": "horemheb",
+      "description": "La tomba di Horemheb si trova a sud-est della tomba di Panehsy. Le tre corti si susseguono da est a ovest. Nella corte centrale si distingue il doppio colonnato."
     }
   ],
-  "model": {
-    "id": "panehsy",
-    "year": "2025",
-    "path": "assets/models/Panehsy.glb",
-    "bytes": 50633684,
-    "sourceFilename": "Panhesy.glb",
-    "modified": false
-  }
+  "models": [
+    {
+      "id": "panehsy",
+      "year": "2025",
+      "path": "assets/models/Panehsy.glb",
+      "bytes": 50633684,
+      "sourceFilename": "Panhesy.glb",
+      "modified": false
+    },
+    {
+      "id": "horemheb",
+      "year": "2019",
+      "date": "2019-04-22",
+      "path": "assets/models/Horemheb_Draco.glb",
+      "bytes": 41783624,
+      "orientation": "0deg -90deg 0deg",
+      "sourceFilename": "Horemheb.glb",
+      "compression": "KHR_draco_mesh_compression"
+    }
+  ]
 }

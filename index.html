@@ -11,8 +11,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=0.2.0">
-  <script type="module" src="app.js?v=0.2.1"></script>
+  <link rel="stylesheet" href="styles.css?v=0.3.0">
+  <script type="module" src="app.js?v=0.3.0"></script>
 </head>
 <body>
   <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -25,6 +25,19 @@
     <symbol id="i-full" viewBox="0 0 24 24"><path d="M8 3H3v5 M16 3h5v5 M3 16v5h5 M21 16v5h-5"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5 M4 17v-5h5 M19 11a7 7 0 0 0-12-5L4 9 M5 13a7 7 0 0 0 12 5l3-3"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="M9 3v18"/></symbol>
+    <symbol id="i-compare" viewBox="0 0 28 24"><path d="M14 1v22 M10.5 4H3q-1 0-1 1v14q0 1 1 1h7.5 M17.5 4H25q1 0 1 1v14q0 1-1 1h-7.5 M2 16l5-5 3.5 3.5 M17.5 16l3-3 5.5 5.5"/><circle cx="20" cy="8.5" r="1"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><path d="M9 2v20M15 2v20M2 9h20M2 15h20"/></symbol>
+    <symbol id="i-filters" viewBox="0 0 24 24"><path d="M2 5h20M6 12h12M10 19h4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="i-oggetti" viewBox="0 0 24 24"><path d="M3 3h9l10 10-9 9L3 12Z"/><circle cx="8" cy="8" r="1"/></symbol>
+    <symbol id="i-contesti" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5Z M2 12l10 5 10-5 M2 17l10 5 10-5"/></symbol>
+    <symbol id="i-strutture" viewBox="0 0 24 24"><path d="M2 8l10-6 10 6zM5 11v7m5-7v7m4-7v7m5-7v7M2 21h20"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="i-tree" viewBox="0 0 24 24"><path d="M3 3v15h8M3 6h8"/><rect x="11" y="2" width="11" height="8" rx="2"/><rect x="11" y="14" width="11" height="8" rx="2"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M2 5q0-2 2-2h6l3 3h7q2 0 2 2v11q0 2-2 2H4q-2 0-2-2Z"/></symbol>
+    <symbol id="i-day" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h.1M12 14h.1M16 14h.1M8 17h.1M12 17h.1"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M2 12h4m12 0h4M12 2v4m0 12v4"/><circle cx="12" cy="12" r="1"/></symbol>
   </defs></svg>
 
   <header class="topbar">
@@ -32,29 +45,42 @@
       <span class="brand-icon"><svg aria-hidden="true"><use href="#i-map"/></svg></span>
       <span><strong>SAQQARA</strong><small>Atlante dello scavo</small></span>
     </a>
+    <div class="top-actions">
+      <button id="explore" aria-controls="explorer" aria-expanded="false"><svg aria-hidden="true"><use href="#i-panel"/></svg><span>Esplora rilievi</span><span id="filterBadge" hidden><svg aria-hidden="true"><use href="#i-filters"/></svg><b></b></span></button>
+      <button id="compareSwitch" class="primary-button"><svg aria-hidden="true"><use href="#i-compare"/></svg>Confronta ortofoto</button>
+      <button class="primary-button" id="closeCompare" hidden><svg aria-hidden="true"><use href="#i-close"/></svg>Chiudi confronto</button>
+    </div>
   </header>
 
   <main class="workspace">
     <div class="map-shell" id="mapShell">
+      <aside class="explorer" id="explorer" aria-labelledby="explorerTitle" inert aria-hidden="true">
+        <div class="explorer-title">
+          <h2 id="explorerTitle"><svg aria-hidden="true"><use href="#i-tree"/></svg>Esplora rilievi</h2>
+          <button id="closeExplorer" class="icon-button" aria-label="Chiudi Esplora rilievi"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <label class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="search" placeholder="Cerca per nome o codice" aria-label="Cerca per nome o codice" autocomplete="off"></label>
+        <fieldset><legend>Tipo di elemento</legend>
+          <div class="filters">
+            <button data-category="oggetti" aria-pressed="false"><svg aria-hidden="true"><use href="#i-oggetti"/></svg>Oggetti<svg class="check" aria-hidden="true"><use href="#i-check"/></svg></button>
+            <button data-category="contesti" aria-pressed="false"><svg aria-hidden="true"><use href="#i-contesti"/></svg>Contesti<svg class="check" aria-hidden="true"><use href="#i-check"/></svg></button>
+            <button data-category="strutture" aria-pressed="false"><svg aria-hidden="true"><use href="#i-strutture"/></svg>Strutture<svg class="check" aria-hidden="true"><use href="#i-check"/></svg></button>
+          </div>
+        </fieldset>
+        <div class="result-bar">
+          <span><svg aria-hidden="true"><use href="#i-filters"/></svg><span id="total" role="status"></span></span>
+          <button id="clearFilters"><svg aria-hidden="true"><use href="#i-refresh"/></svg>Azzera filtri</button>
+        </div>
+        <div id="tree" aria-label="Rilievi per anno e giorno"></div>
+      </aside>
       <section class="map-stage" id="mapStage" aria-label="Mappa dello scavo">
         <canvas id="mapCanvas" tabindex="0" aria-label="Mappa. Trascina per spostarti e usa la rotella, due dita o i tasti più e meno per lo zoom."></canvas>
         <div class="map-toolbar" aria-label="Controlli della mappa">
           <button type="button" id="zoomIn" aria-label="Ingrandisci">+</button>
           <button type="button" id="zoomOut" aria-label="Riduci">−</button>
           <button type="button" id="fitAll" aria-label="Inquadra tutta la concessione" title="Zoom all"><svg aria-hidden="true"><use href="#i-fit"/></svg></button>
+          <button id="gridSwitch" type="button" aria-pressed="false" aria-label="Griglia" title="Griglia"><svg aria-hidden="true"><use href="#i-grid"/></svg></button>
         </div>
-        <div class="layer-toolbar" id="layerToolbar" aria-label="Livelli della mappa">
-          <div class="category-switches">
-            <button type="button" class="layer-switch" role="switch" aria-checked="true" data-category="oggetti"><span class="switch-track" aria-hidden="true"></span>Oggetti</button>
-            <button type="button" class="layer-switch" role="switch" aria-checked="true" data-category="contesti"><span class="switch-track" aria-hidden="true"></span>Contesti</button>
-            <button type="button" class="layer-switch" role="switch" aria-checked="true" data-category="strutture"><span class="switch-track" aria-hidden="true"></span>Strutture</button>
-          </div>
-          <div class="map-switches">
-            <button type="button" class="layer-switch" id="gridSwitch" role="switch" aria-checked="false"><span class="switch-track" aria-hidden="true"></span>Griglia</button>
-            <button type="button" class="layer-switch" id="compareSwitch" role="switch" aria-checked="false"><span class="switch-track" aria-hidden="true"></span>Confronto</button>
-          </div>
-        </div>
-        <button type="button" class="close-compare" id="closeCompare" hidden><svg aria-hidden="true"><use href="#i-close"/></svg>Chiudi confronto</button>
         <div class="north" title="Nord della griglia locale"><span>N</span><svg viewBox="0 0 20 24" aria-hidden="true"><path d="M10 1 18 23 10 18 2 23Z" fill="currentColor"/></svg></div>
         <div class="map-loading" id="mapLoading" role="status"><span class="spinner" aria-hidden="true"></span><span id="mapLoadText">Caricamento della mappa…</span></div>
         <div class="map-tags" id="mapTags" aria-label="Tag dello scavo"></div>

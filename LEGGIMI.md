@@ -1,14 +1,27 @@
-# Saqqara · Atlante dello scavo
+# Saqqara · Atlante dello scavo · 0.3.0
 
-L’atlante usa lo sfondo georeferenziato della concessione, le ortofoto del 22 aprile 2019 e del 16 ottobre 2022 e il modello 3D di Panehsy. All’apertura la mappa inquadra il settore di Panehsy. Il comando con quattro frecce inquadra tutto lo sfondo.
+## Pubblicazione con GitHub Desktop
 
-## Avvio
+1. Apri il repository Saqqara in GitHub Desktop e aggiorna la copia locale con **Fetch origin** e, se necessario, **Pull origin**.
+2. Estrai lo ZIP completo. Con **Repository → Show in Explorer** apri la cartella del repository e copia lì il contenuto estratto, sovrascrivendo i file omonimi. Il file `index.html` deve essere nella radice, accanto a `data.json` e ad `assets`. Conserva la cartella nascosta `.git`.
+3. Controlla che tra le modifiche figurino `explorer.js`, `assets/models/Horemheb_Draco.glb` e `assets/vendor/draco/`. Scrivi il riepilogo, scegli **Commit to main** e poi **Push origin**.
+4. Attendi la pubblicazione su GitHub Pages. Se compare ancora la vecchia barra, aggiorna con **Ctrl + F5**.
 
-Estrai tutto lo ZIP in una cartella. Per provare l’atlante, apri il terminale nella cartella che contiene `index.html`, esegui `python -m http.server 8000` e apri `http://localhost:8000/`. Su Windows puoi usare `py -m http.server 8000`.
+Per la prova locale, nella cartella estratta esegui `py -m http.server 8000` su Windows o `python3 -m http.server 8000` su macOS e Linux. Apri `http://localhost:8000/`. L’apertura diretta del file HTML non consente il caricamento dei moduli e dei dati.
 
-Per pubblicarlo su GitHub Pages, usa il contenuto della cartella estratta come radice del repository. Il pacchetto contiene già le ortofoto a tessere, il modello GLB, il visualizzatore e i riferimenti dei rilievi. Per caricare il modello GLB da 50,6 MB in un repository nuovo, usa Git o GitHub Desktop.
+## Navigazione
 
-Se stai aggiornando la pubblicazione precedente, puoi rimuovere `offline-files.json`. All’apertura della versione aggiornata il service worker elimina le cache del precedente pacchetto offline.
+- **Esplora rilievi** permette di cercare il nome o il codice di un elemento in tutte le campagne. I filtri Oggetti, Contesti e Strutture si possono combinare. Senza filtri sono visibili tutti gli elementi. Il numero sul pulsante indica i criteri attivi, inclusa un’eventuale ricerca.
+- Le frecce aprono e chiudono i rami. Puoi tenere aperti più anni o giorni. Il nome di un giorno aggiorna la mappa. Il nome di un elemento e il mirino lo centrano. Le icone delle risorse aprono i rispettivi visualizzatori.
+- I giorni precedenti privi di contenuti possono essere raggruppati nel pannello. Sono sempre disponibili sulla linea del tempo. Il contatore indica le schede associate ai pin. Al momento le tre schede disponibili sono tutte Strutture.
+- **2019 → 22 apr → Strutture → Tomba di Horemheb** mostra il pin sulla base grigia. Le coordinate locali X 713,64238 e Y 313,131 derivano dal baricentro del contorno indicativo tracciato sulla planimetria della concessione. Il punto serve alla navigazione e non costituisce un punto topografico misurato. L’ortofoto di campagna del 22 aprile riguarda un settore diverso e ha una propria icona sulla riga della data.
+- **2022 → 16 ott** mostra l’ortofoto di Panehsy. Il relativo modello resta nel **2025**, con giorno non indicato.
+- La **i** apre le informazioni testuali a destra. Le azioni 3D e Ortofoto appaiono solo quando la risorsa è associata alla singola scheda.
+- La griglia sotto i comandi di zoom ha ancora il passo provvisorio di 5 m. **Confronta ortofoto** apre lo sfondo generale e due selettori vuoti. Scelte entrambe le date, il divisore scorre sulla zona comune. **Chiudi confronto** recupera la vista precedente.
+
+## Modelli 3D
+
+I due GLB vengono richiesti all’apertura. Il decoder Draco 1.5.6 è incluso in `assets/vendor/draco/` con licenza Apache 2.0. Il modello di Horemheb è la copia compressa da 41.783.624 byte. In `models` il campo `orientation` ruota la vista di Horemheb per compensare l’asse Z verticale. Le coordinate del GLB restano invariate. I modelli mantengono le superfici opache e visibili su entrambi i lati. La compressione riduce il trasferimento, ma il dispositivo deve comunque visualizzare quasi nove milioni di triangoli per Horemheb.
 
 ## Impostare sfondo, vista e griglia
 
@@ -28,7 +41,7 @@ Al cambio di anno si apre il primo giorno che ha un’ortofoto di campagna e que
 
 Aggiungi il campo `date` a ogni hotspot datato. Per un tag di cui conosci soltanto l’anno, compila `year`. I tag annuali sono disponibili per tutta la campagna.
 
-Ogni voce di `hotspots` usa `id`, `name`, `category` (`oggetti`, `contesti` o `strutture`), `x` e `y`. `label` è il nome breve in mappa. `description` abilita la scheda testuale. `modelId` collega un GLB da `models` (o il singolo `model` esistente), `orthophotoId` collega l’`id` di un’ortofoto da `surveys`. Raggruppa questi campi nella stessa voce per affiancare le azioni sul medesimo tag.
+Il campo facoltativo `code` è ricercabile. I campi `focusWidth` e `focusHeight` specificano le dimensioni in metri della vista centrata sul pin. Ogni voce di `hotspots` usa `id`, `name`, `category` (`oggetti`, `contesti` o `strutture`), `x` e `y`. `label` è il nome breve in mappa. `description` abilita la scheda testuale. `modelId` collega un GLB da `models` (o il singolo `model` esistente), `orthophotoId` collega l’`id` di un’ortofoto da `surveys`. Raggruppa questi campi nella stessa voce per affiancare le azioni sul medesimo tag.
 
 Le ortofoto di campagna in `surveys` si usano sia sulla mappa sia nelle tendine di Confronto. La data in formato ISO del campo `date` determina il giorno di acquisizione. Con `compare: false`, un’ortofoto di dettaglio resta disponibile nel popup del suo tag. Per una nuova ortofoto, usa il formato a tessere esistente o fornisci `image` con la sua estensione `bounds`.
 
@@ -36,6 +49,6 @@ I nomi di alcuni file originali riportano il 2025. La loro ortofoto è ora assoc
 
 ## Dati originali
 
-I TIFF di partenza erano copie ridotte al 10%. I riferimenti TFW in `assets/riferimenti` conservano i coefficienti originali e quelli corretti. Le tessere mantengono le estensioni e le risoluzioni della pubblicazione iniziale. Il visualizzatore apre il GLB originale dall’alto e disegna entrambi i lati delle superfici con materiali opachi.
+I TIFF di partenza erano copie ridotte al 10%. I riferimenti TFW in `assets/riferimenti` conservano i coefficienti originali e quelli corretti. Le tessere mantengono le estensioni e le risoluzioni della pubblicazione iniziale. 
 
-`scripts/prepara_dati.py` ricostruisce le tessere e la configurazione iniziale a partire dai dati di origine. Richiede Python e Pillow. Conserva una copia di `data.json` prima di rigenerare i dati se hai aggiunto date, hotspot o una mappa di sfondo.
+Lo script storico `scripts/prepara_dati.py` ricostruisce le tessere dai dati di origine e riscrive la configurazione iniziale. Non occorre eseguirlo per pubblicare la PWA. Usalo solo su una copia di lavoro per evitare di sovrascrivere il calendario, lo sfondo e le associazioni correnti.

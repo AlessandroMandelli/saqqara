@@ -42,12 +42,19 @@ export function createModelPopup(dialog) {
     errorPanel.hidden = true;
 
     try {
+      // The bundled viewer reads this setting when it initializes the renderer.
+      if (!library) {
+        window.ModelViewerElement = {
+          dracoDecoderLocation: new URL('./assets/vendor/draco/', import.meta.url).href
+        };
+      }
       library ??= import('./assets/vendor/model-viewer.min.js').catch(error => {
         library = null;
         throw error;
       });
       await library;
-      await customElements.whenDefined('model-viewer');
+      const Viewer = await customElements.whenDefined('model-viewer');
+      Viewer.modelCacheSize = 1;
     } catch {
       if (id === loadId) showError('Il visualizzatore 3D non è disponibile. Controlla la connessione e riprova.');
       return;
@@ -58,6 +65,8 @@ export function createModelPopup(dialog) {
     viewer = element;
     const attributes = {
       alt: title.textContent,
+      // Horemheb was exported Z-up. Keep the GLB and its survey coordinates intact.
+      orientation: asset.orientation ?? '0deg 0deg 0deg',
       'camera-controls': '',
       'camera-orbit': TOP_ORBIT,
       'min-camera-orbit': 'auto 0deg auto',
@@ -68,7 +77,7 @@ export function createModelPopup(dialog) {
       'loading': 'eager',
       'reveal': 'manual',
       'environment-image': 'neutral',
-      'shadow-intensity': '.4',
+      'shadow-intensity': asset.compression ? '0' : '.4',
       'shadow-softness': '.8',
       'interpolation-decay': matchMedia('(prefers-reduced-motion: reduce)').matches ? '0' : '70'
     };

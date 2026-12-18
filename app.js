@@ -1,5 +1,6 @@
+import { createExplorer } from './explorer.js?v=0.3.0';
 import { RasterViewport } from './raster-map.js';
-import { createModelPopup } from './model-popup.js';
+import { createModelPopup } from './model-popup.js?v=0.3.0';
 
 const $ = id => document.getElementById(id);
 const tags = $('mapTags');
@@ -11,7 +12,7 @@ const openModel = createModelPopup(modelDialog);
 const yearFormatter = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const dayFormatter = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const coordFormatter = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' });
-const categorySwitches = [...document.querySelectorAll('[data-category]')];
+let explorer, dayTrack, previousView;
 
 const state = {
   year: '',
@@ -19,7 +20,8 @@ const state = {
   compare: false,
   grid: false,
   divider: .5,
-  categories: new Set(categorySwitches.map(control => control.dataset.category))
+  categories: new Set(),
+  selected: ''
 };
 
 let base, config, years, campaignDates, hotspots, rasters, overviewRasters, models;
@@ -107,39 +109,79 @@ function track(parent, entries, value, labelId, select) {
   function update(key) {
     const index = entries.findIndex(entry => entry.key === key);
     for (let i = 0; i < buttons.length; i++) buttons[i].setAttribute('aria-pressed', String(i === index));
+    if (index >= 0 && parent.scrollWidth > parent.clientWidth) {
+      const current = buttons[index];
+      const gap = current.getBoundingClientRect().left - parent.getBoundingClientRect().left;
+      if (gap < 0 || gap + current.offsetWidth > parent.clientWidth) {
+        parent.scrollLeft += gap + current.offsetWidth / 2 - parent.clientWidth / 2;
+      }
+    }
     if (range && index >= 0) {
       range.value = String(index);
       range.setAttribute('aria-valuetext', entries[index].label);
     }
   }
   update(value);
-  const selected = buttons[entries.findIndex(entry => entry.key === value)];
-  if (selected && parent.scrollWidth > parent.clientWidth) {
-    parent.scrollLeft = Math.max(0, selected.offsetLeft + selected.offsetWidth + 8 - parent.clientWidth);
-  }
   return update;
 }
 
-function selectYear(year) {
-  if (year === state.year) return;
-  state.year = year;
-  const listedDates = (campaignDates[year] ?? []).map(isoDate).filter(date => date.startsWith(year + '-'));
-  const hotspotDates = hotspots
-    .filter(point => point.year === year && point.date)
-    .map(point => point.date);
-  const orthoDates = overviewRasters
-    .filter(([, raster]) => raster.year === year && raster.date)
-    .map(([, raster]) => raster.date);
-  const dates = [...new Set([...listedDates, ...hotspotDates, ...orthoDates])].sort();
-  state.day = dates.find(date => orthoDates.includes(date)) ?? dates[0] ?? '';
-  rememberYear();
-  yearTrack(year);
-  const dayTrack = track($('dayTrack'), dates.map(date => ({ key: date, label: dateLabel(date, dayFormatter) })), state.day, 'dayLabel', date => {
-    state.day = date;
-    dayTrack(date);
-    refreshTags();
-  });
+function datesFor(year) {
+  const days = [
+    ...(campaignDates[year] ?? []).map(isoDate),
+    ...hotspots.filter(p => p.year === year).map(p => p.date),
+    ...overviewRasters.filter(([, r]) => r.year === year).map(([, r]) => r.date)
+  ];
+  return [...new Set(days.filter(d => d.startsWith(year + '-')))].sort();
+}
+
+function frameDay() {
+  const raster = overviewRasters.find(([,r]) => r.date && r.date === state.day)?.[1];
+  const points = hotspots.filter(p => p.year === state.year && (!p.date || p.date === state.day));
+  if (!raster && !points.length) return;
+  const bounds = raster ? { ...raster.bounds } : {
+    left:Infinity, right:-Infinity, bottom:Infinity, top:-Infinity
+  };
+  for (const point of points) {
+    const w = point.focusWidth ?? (raster ? 0 : 25);
+    const h = point.focusHeight ?? (raster ? 0 : 25);
+    bounds.left = Math.min(bounds.left, point.x - w/2);
+    bounds.right = Math.max(bounds.right, point.x + w/2);
+    bounds.bottom = Math.min(bounds.bottom, point.y - h/2);
+    bounds.top = Math.max(bounds.top, point.y + h/2);
+  }
+  map.resize();
+  map.fit(bounds);
+}
+
+function selectDay(year, requested, point) {
+  const dates = datesFor(year);
+  const first = overviewRasters.find(([, r]) => r.year === year && r.date)?.[1].date;
+  const day = requested || first || dates[0] || '';
+  if (state.year !== year) {
+    state.year = year;
+    rememberYear();
+    yearTrack(year);
+    dayTrack = track($('dayTrack'), dates.map(date => ({ key: date, label: dateLabel(date, dayFormatter) })),
+      day, 'dayLabel', date => selectDay(year, date));
+  }
+  state.day = day;
+  state.selected = point?.id ?? '';
+  dayTrack?.(day);
   refreshTags();
+  explorer.sync();
+  if (point) {
+    const w = point.focusWidth ?? (point.category === 'strutture' ? 26 : point.category === 'contesti' ? 12 : 4);
+    const h = point.focusHeight ?? w;
+    map.resize();
+    map.fit({ left:point.x-w/2, right:point.x+w/2, bottom:point.y-h/2, top:point.y+h/2 }, .86);
+    map.cursor = null;
+  } else {
+    frameDay();
+  }
+}
+
+function selectYear(year) {
+  if (state.year !== year) selectDay(year);
 }
 
 function tagButton(className, iconName, label, name, activate, text = '') {
@@ -157,62 +199,78 @@ function tagButton(className, iconName, label, name, activate, text = '') {
 function refreshTags() {
   closeDetails(false);
   visibleTags = [];
-  if (state.compare) {
-    tags.replaceChildren();
-    map.invalidate();
-    return;
-  }
-
-  const fragment = document.createDocumentFragment();
-  for (const point of hotspots) {
-    if (point.year !== state.year || (point.date && point.date !== state.day) || !state.categories.has(point.category)) continue;
-
-    const marker = document.createElement('div');
-    marker.className = 'map-tag';
-    const anchor = document.createElement('span');
-    anchor.className = 'tag-anchor';
-    const line = document.createElement('span');
-    line.className = 'tag-line';
-    const actions = document.createElement('div');
-    actions.className = 'tag-actions';
-    const name = document.createElement('span');
-    name.className = 'tag-name';
-    name.textContent = point.label ?? point.name;
-    name.title = point.name;
-    actions.append(name);
-
-    const model = models.get(point.modelId);
-    if (model) actions.append(tagButton('tag-model', 'cube', 'Apri modello 3D', point.name, () => openModel(point.name, model), '3D'));
-
-    const ortho = rasters.get(point.orthophotoId);
-    if (ortho) actions.append(tagButton('tag-ortho', 'image', 'Apri ortofoto', point.name, () => openOrtho(point, ortho), 'Ortofoto'));
-
-    if (point.description) {
-      const button = tagButton('tag-info', 'info', 'Informazioni', point.name, trigger => openDetails(point, trigger));
-      button.setAttribute('aria-controls', 'details');
-      button.setAttribute('aria-expanded', 'false');
-      actions.append(button);
+  tags.replaceChildren();
+  if (!state.compare && state.year) {
+    for (const point of hotspots) {
+      if (point.year !== state.year || (point.date && point.date !== state.day) || !explorer.matches(point)) continue;
+      const marker = document.createElement('div');
+      marker.className = 'map-tag ' + point.category;
+      marker.classList.toggle('selected', point.id === state.selected);
+      const anchor = document.createElement('span');
+      anchor.className = 'tag-anchor';
+      const line = document.createElement('span');
+      line.className = 'tag-line';
+      const actions = document.createElement('div');
+      actions.className = 'tag-actions';
+      const header = document.createElement('div');
+      header.className = 'tag-header';
+      const name = document.createElement('span');
+      name.className = 'tag-name';
+      name.textContent = point.label ?? point.name;
+      name.title = point.name;
+      header.append(icon(point.category), name);
+      if (point.description) {
+        const button = tagButton('tag-info', 'info', 'Informazioni', point.name, trigger => openDetails(point, trigger));
+        button.setAttribute('aria-controls', 'details');
+        button.setAttribute('aria-expanded', 'false');
+        header.append(button);
+      }
+      const media = document.createElement('div');
+      media.className = 'tag-media';
+      const model = models.get(point.modelId), ortho = rasters.get(point.orthophotoId);
+      if (model) media.append(tagButton('tag-model', 'cube', 'Apri modello 3D', point.name,
+        () => openModel(point.name, model), '3D'));
+      if (ortho) media.append(tagButton('tag-ortho', 'image', 'Apri ortofoto', point.name,
+        () => openOrtho(point, ortho), 'Ortofoto'));
+      actions.append(header, media);
+      marker.append(line, anchor, actions);
+      tags.append(marker);
+      visibleTags.push({ point, marker, actions, line });
     }
-
-    marker.append(anchor, line, actions);
-    fragment.append(marker);
-    visibleTags.push({ point, marker, actions });
   }
-  tags.replaceChildren(fragment);
   map.invalidate();
 }
 
 function showTags(view) {
   if (!visibleTags.length) return;
-  const tagWidth = Number.parseFloat(getComputedStyle(tags).getPropertyValue('--tag-width'));
-  for (const { point, marker, actions } of visibleTags) {
+  const css = getComputedStyle(tags);
+  const width = parseFloat(css.getPropertyValue('--tag-width'));
+  const height = parseFloat(css.getPropertyValue('--tag-height'));
+  const placed = [];
+  for (const { point, marker, actions, line } of visibleTags) {
     const { x, y } = view.toScreen(point.x, point.y);
-    marker.hidden = x < 5 || x > view.width - 5 || y < 5 || y > view.height - 5;
+    marker.hidden = x < 0 || x > view.width || y < 0 || y > view.height;
     if (marker.hidden) continue;
-    const labelX = Math.max(6, Math.min(view.width - tagWidth - 6, x - Math.round(tagWidth / 3)));
-    marker.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
-    actions.style.left = (labelX - x) + 'px';
-    marker.classList.toggle('tag-below', y < 58);
+    const clampX = v => Math.max(6, Math.min(view.width - width - 6, v));
+    const clampY = v => Math.max(5, Math.min(view.height - height - 5, v));
+    const preferred = y >= height + 29 ? y - height - 24 : y + 24;
+    let left = clampX(x - 2), top = clampY(preferred);
+    // Keep the flag on the left end of its leader, even near a viewport edge.
+    const free = (a,b) => !placed.some(p => Math.abs(a-p.x) < width+6 && Math.abs(b-p.y) < height+6);
+    if (!free(left, top)) {
+      outer: for (const v of [top, clampY(y+24), clampY(y-height-24), ...placed.flatMap(p => [p.y-height-7,p.y+height+7])]) {
+        for (const u of [left, ...placed.flatMap(p => [p.x+width+7,p.x-width-7])]) {
+          if (free(clampX(u),clampY(v))) { left=clampX(u); top=clampY(v); break outer; }
+        }
+      }
+    }
+    placed.push({x:left, y:top});
+    const dx = left + 2 - x, dy = top + (top < y ? height : 0) - y;
+    marker.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+    actions.style.transform = 'translate(' + (left-x) + 'px,' + (top-y) + 'px)';
+    actions.classList.toggle('below', top >= y);
+    line.style.width = Math.hypot(dx,dy) + 'px';
+    line.style.transform = 'rotate(' + Math.atan2(dy,dx) + 'rad)';
   }
 }
 
@@ -222,6 +280,7 @@ function openDetails(point, trigger) {
     return;
   }
   detailTrigger?.setAttribute('aria-expanded', 'false');
+  if (matchMedia('(max-width: 1190px)').matches) explorer.setOpen(false, false);
   detailPoint = point;
   detailTrigger = trigger;
   trigger.setAttribute('aria-expanded', 'true');
@@ -317,17 +376,41 @@ function updateComparison() {
     for (const option of select.options) option.disabled = Boolean(option.value && option.value === other.value);
   }
   $('compareDivider').hidden = !(state.compare && leftDate.value && rightDate.value);
+  if (state.compare) {
+    const a = rasters.get(leftDate.value)?.bounds;
+    const b = rasters.get(rightDate.value)?.bounds;
+    if (a && b) {
+      const overlap = { left:Math.max(a.left,b.left), right:Math.min(a.right,b.right),
+        top:Math.min(a.top,b.top), bottom:Math.max(a.bottom,b.bottom) };
+      if (overlap.right > overlap.left && overlap.top > overlap.bottom) map.fit(overlap);
+      else map.fit({ left:Math.min(a.left,b.left), right:Math.max(a.right,b.right),
+        top:Math.max(a.top,b.top), bottom:Math.min(a.bottom,b.bottom) });
+    } else if (a || b) map.fit(a || b);
+  }
   map.invalidate();
 }
 
 function setComparison(enabled) {
   if (!base) return;
   state.compare = enabled;
-  $('compareSwitch').setAttribute('aria-checked', String(enabled));
-  $('layerToolbar').hidden = enabled;
+  if (enabled) {
+    previousView = {center:{...map.center}, scale:map.scale, open:explorer.open};
+    explorer.setOpen(false, false);
+  }
+  $('explore').hidden = enabled;
+  $('compareSwitch').hidden = enabled;
+  $('gridSwitch').hidden = enabled;
   $('closeCompare').hidden = !enabled;
   $('timeline').hidden = enabled;
   $('compareDates').hidden = !enabled;
+  closeDetails(false);
+  map.resize();
+  if (enabled) map.fit();
+  else if (previousView) {
+    explorer.setOpen(previousView.open, false);
+    map.center = previousView.center;
+    map.scale = previousView.scale;
+  }
   leftDate.value = '';
   rightDate.value = '';
   setDivider(.5);
@@ -344,20 +427,10 @@ function setDateOptions() {
   }
 }
 
-for (const control of categorySwitches) {
-  control.addEventListener('click', () => {
-    if (!base) return;
-    const category = control.dataset.category;
-    if (state.categories.has(category)) state.categories.delete(category);
-    else state.categories.add(category);
-    control.setAttribute('aria-checked', String(state.categories.has(category)));
-    refreshTags();
-  });
-}
 $('gridSwitch').addEventListener('click', () => {
   if (!base) return;
   state.grid = !state.grid;
-  $('gridSwitch').setAttribute('aria-checked', String(state.grid));
+  $('gridSwitch').setAttribute('aria-pressed', String(state.grid));
   map.invalidate();
 });
 $('compareSwitch').addEventListener('click', () => setComparison(true));
@@ -407,12 +480,15 @@ for (const dialog of [modelDialog, orthoDialog]) {
   });
 }
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !modelDialog.open && !orthoDialog.open) closeDetails();
+  if (event.key !== 'Escape' || modelDialog.open || orthoDialog.open) return;
+  if (detailPoint) closeDetails();
+  else if (state.compare) setComparison(false);
+  else if (explorer?.open && !(event.target === $('search') && $('search').value)) explorer.setOpen(false);
 });
 
 async function init() {
   // The versioned URLs reach the new files even in tabs controlled by the 0.1 worker.
-  const response = await fetch('./data.json?v=0.2.1');
+  const response = await fetch('./data.json?v=0.3.0');
   if (!response.ok) throw new Error('Dati del progetto non disponibili');
   const data = await response.json();
   config = data.map ?? {};
@@ -441,11 +517,16 @@ async function init() {
 
   map.setHome(base.bounds, smallestPixel);
   map.resize();
+  explorer = createExplorer({ icon, years, dates:datesFor, hotspots, state, models, rasters,
+    surveys:overviewRasters, dayText:day => dateLabel(day, dayFormatter), selectDay,
+    locate:point => selectDay(point.year, point.date, point), refresh:refreshTags,
+    openModel, openOrtho, closeInfo:closeDetails, viewport:map });
   map.fit(initialBounds);
   const savedYear = readYear();
   const year = years.includes(savedYear) ? savedYear : years.at(-1);
   yearTrack = track($('yearTrack'), years.map(key => ({ key, label: key })), year, 'yearLabel', selectYear);
   selectYear(year);
+  if (!state.day || !overviewRasters.some(([,r]) => r.date === state.day)) map.fit(initialBounds);
   setDateOptions();
 
   if ('serviceWorker' in navigator && window.isSecureContext) {
