@@ -1,6 +1,6 @@
-import { createExplorer } from './explorer.js?v=0.3.2';
+import { createExplorer } from './explorer.js?v=0.3.3';
 import { RasterViewport } from './raster-map.js';
-import { createModelPopup } from './model-popup.js?v=0.3.2';
+import { createModelPopup } from './model-popup.js?v=0.3.3';
 
 const $ = id => document.getElementById(id);
 const tags = $('mapTags');
@@ -26,7 +26,8 @@ const state = {
 
 let base, config, years, campaignDates, hotspots, rasters, overviewRasters, models;
 let yearTrack, detailPoint, detailTrigger;
-let visibleTags = [];
+const tagStacks = new Map();
+const mapControls = document.querySelectorAll('#mapStage .map-toolbar, #gridSwitch, .north, .map-bottom > div');
 let popupOrtho;
 const map = new RasterViewport($('mapCanvas'), drawMap, showCoordinates);
 const orthoMap = new RasterViewport($('orthoCanvas'), drawOrtho);
@@ -187,18 +188,29 @@ function tagButton(className, iconName, label, name, activate, text = '') {
 
 function refreshTags() {
   closeDetails(false);
-  visibleTags = [];
+  tagStacks.clear();
   tags.replaceChildren();
   if (!state.compare && state.year) {
     for (const point of hotspots) {
       if (point.year !== state.year || (point.date && point.date !== state.day) || !explorer.showsPin(point)) continue;
+      // Merge only coincident survey positions, not points that just look close at this zoom.
+      const key = point.x.toFixed(6) + ',' + point.y.toFixed(6);
+      let stack = tagStacks.get(key);
+      if (!stack) {
+        const root = document.createElement('div');
+        root.className = 'tag-stack';
+        const anchor = document.createElement('span');
+        anchor.className = 'tag-anchor';
+        const line = document.createElement('span');
+        line.className = 'tag-line';
+        root.append(line, anchor);
+        tags.append(root);
+        stack = { point, root, line, cards: [] };
+        tagStacks.set(key, stack);
+      }
       const marker = document.createElement('div');
       marker.className = 'map-tag ' + point.category;
-      marker.classList.toggle('selected', point.id === state.selected);
-      const anchor = document.createElement('span');
-      anchor.className = 'tag-anchor';
-      const line = document.createElement('span');
-      line.className = 'tag-line';
+      if (point.id === state.selected) stack.root.classList.add('selected');
       const actions = document.createElement('div');
       actions.className = 'tag-actions';
       const header = document.createElement('div');
@@ -222,44 +234,102 @@ function refreshTags() {
       if (ortho) media.append(tagButton('tag-ortho', 'image', 'Apri ortofoto', point.name,
         () => openOrtho(point, ortho), 'Ortofoto'));
       actions.append(header, media);
-      marker.append(line, anchor, actions);
-      tags.append(marker);
-      visibleTags.push({ point, marker, actions, line });
+      marker.append(actions);
+      stack.root.append(marker);
+      stack.cards.push(marker);
     }
   }
   map.invalidate();
 }
 
 function showTags(view) {
-  if (!visibleTags.length) return;
+  if (!tagStacks.size) return;
   const css = getComputedStyle(tags);
-  const width = parseFloat(css.getPropertyValue('--tag-width'));
-  const height = parseFloat(css.getPropertyValue('--tag-height'));
-  const placed = [];
-  for (const { point, marker, actions, line } of visibleTags) {
-    const { x, y } = view.toScreen(point.x, point.y);
-    marker.hidden = x < 0 || x > view.width || y < 0 || y > view.height;
-    if (marker.hidden) continue;
-    const clampX = v => Math.max(6, Math.min(view.width - width - 6, v));
-    const clampY = v => Math.max(5, Math.min(view.height - height - 5, v));
-    const preferred = y >= height + 29 ? y - height - 24 : y + 24;
-    let left = clampX(x - 2), top = clampY(preferred);
-    // Keep the flag on the left end of its leader, even near a viewport edge.
-    const free = (a,b) => !placed.some(p => Math.abs(a-p.x) < width+6 && Math.abs(b-p.y) < height+6);
-    if (!free(left, top)) {
-      outer: for (const v of [top, clampY(y+24), clampY(y-height-24), ...placed.flatMap(p => [p.y-height-7,p.y+height+7])]) {
-        for (const u of [left, ...placed.flatMap(p => [p.x+width+7,p.x-width-7])]) {
-          if (free(clampX(u),clampY(v))) { left=clampX(u); top=clampY(v); break outer; }
-        }
-      }
+  const gap = 8, inset = 6;
+  const stacks = [];
+  let width = parseFloat(css.getPropertyValue('--tag-width'));
+  for (const stack of tagStacks.values()) {
+    const { point, root } = stack;
+    const pos = view.toScreen(point.x, point.y);
+    root.hidden = pos.x < 0 || pos.x > view.width || pos.y < 0 || pos.y > view.height;
+    if (root.hidden) continue;
+    const x = Math.round(pos.x), y = Math.round(pos.y);
+    width = Math.min(width, Math.max(138, view.width - x - inset + 1));
+    stacks.push({ ...stack, x, y });
+  }
+  const compact = view.height < 290;
+  const height = compact ? 46 : parseFloat(css.getPropertyValue('--tag-height'));
+  const clearance = compact ? 14 : 24;
+  const origin = tags.getBoundingClientRect();
+  const placed = Array.from(mapControls, control => {
+    const box = control.getBoundingClientRect();
+    return { margin:2, left:box.left - origin.left, right:box.right - origin.left,
+      top:box.top - origin.top, bottom:box.bottom - origin.top };
+  });
+  for (const { root, line, cards, x, y } of stacks) {
+    const preferred = Math.max(0, Math.min(x - 1, view.width - width - inset));
+    root.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+    root.style.width = width + 'px';
+    // Try all cards above, then below or split around the pin in shallow viewports.
+    // The single pole always stays exactly over the survey point, even when panning.
+    let best;
+    const count = cards.length;
+    const splits = [count, 0];
+    for (let n = count - 1; n > 0; n--) splits.push(n);
+    const obstacles = placed.concat(stacks.filter(s => s.root !== root).map(s =>
+      ({left:s.x-8, right:s.x+8, top:s.y-8, bottom:s.y+8})));
+    // Keep the pole vertical. If the preferred position would cover controls or
+    // another pin, allow the card to slide along its edge above the same point.
+    const options = [preferred];
+    // Map controls may leave a strip narrower than a card on a landscape phone.
+    for (const obstacle of obstacles) {
+      const left = Math.floor(obstacle.left - gap - width);
+      if (left >= 0 && left < preferred && left + width > x) options.push(left);
     }
-    placed.push({x:left, y:top});
-    const dx = left + 2 - x, dy = top + (top < y ? height : 0) - y;
-    marker.style.transform = 'translate(' + x + 'px,' + y + 'px)';
-    actions.style.transform = 'translate(' + (left-x) + 'px,' + (top-y) + 'px)';
-    actions.classList.toggle('below', top >= y);
-    line.style.width = Math.hypot(dx,dy) + 'px';
-    line.style.transform = 'rotate(' + Math.atan2(dy,dx) + 'rad)';
+    options.push(Math.max(0, x + 1 - width));
+    for (const left of options) {
+      for (const above of splits) {
+        const below = count - above;
+        const available = Math.min(
+          above ? (y - inset - clearance + gap) / above - gap : Infinity,
+          below ? (view.height - y - inset - clearance + gap) / below - gap : Infinity);
+        const h = Math.min(height, Math.max(44, Math.floor(available)));
+        const top = above ? -clearance - above * (h + gap) + gap : 0;
+        const bottom = below ? clearance + below * (h + gap) - gap : 0;
+        const rects = cards.map((_, i) => {
+          const offset = i < above ? top + i * (h + gap) : clearance + (i - above) * (h + gap);
+          return { left, right:left + width, top:y + offset, bottom:y + offset + h };
+        });
+        const overlap = rects.some(r => obstacles.some(p => {
+          const margin = p.margin ?? gap;
+          return r.left < p.right + margin && r.right + margin > p.left
+            && r.top < p.bottom + margin && r.bottom + margin > p.top;
+        }));
+        const loss = Math.max(0, height - available) + (overlap ? 100 : 0)
+          + (available < 44 ? 200 : 0) + (left === preferred ? 0 : 40 + (preferred - left) / width);
+        if (!best || loss < best.loss) best = { loss, h, top, bottom, rects, left };
+        if (!loss) break;
+      }
+      if (best.loss < 40) break;
+    }
+    const { h, top, bottom, rects, left } = best;
+    root.classList.toggle('right-edge', left + width === x + 1);
+    root.classList.toggle('inside-edge', left < x - 1 && left + width !== x + 1);
+    root.classList.toggle('compact-tag', width < 180);
+    // The line meets the outermost cards flush, and runs behind the others.
+    const start = top < 0 ? top + h : 0;
+    const end = bottom > 0 ? bottom - h : 0;
+    line.style.top = start + 'px';
+    line.style.height = (end - start) + 'px';
+    cards.forEach((card, i) => {
+      const offset = rects[i].top - y;
+      card.style.left = (left - x) + 'px';
+      card.style.top = offset + 'px';
+      card.style.height = h + 'px';
+      card.classList.toggle('join-top', offset > 0 || offset > top);
+      card.classList.toggle('join-bottom', offset < 0 || offset + h < bottom);
+    });
+    placed.push(...rects);
   }
 }
 
@@ -477,7 +547,7 @@ document.addEventListener('keydown', event => {
 
 async function init() {
   // The versioned URLs reach the new files even in tabs controlled by the 0.1 worker.
-  const response = await fetch('./data.json?v=0.3.2');
+  const response = await fetch('./data.json?v=0.3.3');
   if (!response.ok) throw new Error('Dati del progetto non disponibili');
   const data = await response.json();
   config = data.map ?? {};
@@ -503,7 +573,7 @@ async function init() {
     hotspots.push({
       id: 'area-scavo-' + id, category: 'area-scavo', orthophotoId: id,
       date: raster.date, year: raster.year,
-      name: raster.title || 'Ortofoto del ' + dateLabel(raster.date),
+      name: raster.title || 'Ortofoto',
       label: 'Area di scavo',
       x: (left + right) / 2, y: (bottom + top) / 2,
       focusWidth: right - left, focusHeight: top - bottom

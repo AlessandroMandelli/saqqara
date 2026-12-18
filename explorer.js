@@ -57,8 +57,7 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
     let text = '';
     if (!state.selected && results.length) {
       if (terms.length && results.length === 1) text = 'Premi Invio o scegli la voce per centrare il pin.';
-      else if (!state.categories.size) text = 'Scegli una categoria o una voce per mostrare i pin.';
-      else if (!results.some(p => p.year === state.year && (!p.date || p.date === state.day))) {
+      else if (state.categories.size && !results.some(p => p.year === state.year && (!p.date || p.date === state.day))) {
         text = 'Nessun pin per la data attiva. Scegli una voce nei risultati.';
       }
     }
@@ -125,7 +124,7 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
     const arrow = button(title, 'disclose', toggle, icon('chevron'));
     const head = button(title, 'row-title', onSelect || toggle, icon(symbol), title);
     if (current) head.setAttribute('aria-current', 'true');
-    row.append(arrow, head);
+    row.append(head, arrow);
     if (!cls.includes('group-row')) {
       for (const cat of categories) {
         if (!points.some(p => p.category === cat)) continue;
@@ -134,7 +133,9 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
         head.append(symbol);
       }
     }
-    parent.append(row, group);
+    const branchNode = node('div', 'tree-branch', row, group);
+    branchNode.dataset.key = key;
+    parent.append(branchNode);
     update();
     return {row, group, arrow};
   }
@@ -167,7 +168,7 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
           selected ? clearPoint : select, node('span', '', point.name));
         focus.setAttribute('aria-pressed', String(selected));
         if (point.code) focus.append(node('small', '', point.code));
-        row.append(focus);
+
         if (ortho) row.append(button('Apri ortofoto · ' + title, 'entry-icon', () => {
           select();
           openOrtho(point, ortho);
@@ -176,8 +177,10 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
           select();
           openModel(point.name, model);
         }, icon('cube')));
+        row.append(focus);
         row.append(button('Mostra sulla mappa · ' + title, 'entry-icon target', select, icon('target')));
-        group.append(row);
+        row.dataset.key = point.id;
+        group.append(node('div', 'tree-branch', row));
       }
     }
   }
@@ -206,11 +209,11 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
         !calendar.slice(0, firstAsset).includes(state.day);
       if (fold) {
         const label = 'Mostra le ' + firstAsset + ' date precedenti';
-        group.append(button(label, 'earlier', () => {
+        group.append(node('div', 'tree-branch', button(label, 'earlier', () => {
           expanded.add(key);
           render();
           if (open) requestAnimationFrame(reveal);
-        }, icon('chevron'), label));
+        }, label, icon('chevron'))));
       }
       for (const day of calendar.slice(fold ? firstAsset : 0)) {
         const subset = points.filter(p => p.date === day);
@@ -227,16 +230,22 @@ export function createExplorer({ icon, years, dates, hotspots, state, models, ra
         groups(item.group, day, subset);
       }
       if (!group.childElementCount) {
-        group.append(node('p', 'no-results', 'Nessun rilievo disponibile'));
+        group.append(node('div', 'tree-branch', node('p', 'no-results', 'Nessun rilievo disponibile')));
       }
     }
     if (!root.childElementCount) root.append(node('p', 'no-results', 'Nessun risultato. Prova a cambiare la ricerca o i filtri.'));
     const focused = document.activeElement;
-    const previous = tree.contains(focused) ? focused.getAttribute('aria-label') : null;
+    // Different campaigns can now have identically named entries.
+    const key = tree.contains(focused) && focused.closest('[data-key]')?.dataset.key;
+    const action = focused?.className;
     tree.replaceChildren(root);
     tree.scrollTop = scroll;
-    if (previous) [...tree.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === previous)
-      ?.focus({preventScroll:true});
+    if (key) {
+      const row = [...tree.querySelectorAll('[data-key]')].find(el => el.dataset.key === key);
+      const buttons = row?.querySelectorAll('button') ?? [];
+      [...buttons].find(b => b.className === action && b.title === focused.title)
+        ?.focus({preventScroll:true});
+    }
   }
 
   function sync() {
